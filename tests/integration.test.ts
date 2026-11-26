@@ -16,7 +16,7 @@ function isGitInstalled() {
     return false;
   }
 }
-const skip = !isGitInstalled
+const skip = !isGitInstalled()
   ? "Native Git is unavailable. Make sure to install git."
   : false;
 function initializeRepository(repoPath: string) {

@@ -17,7 +17,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "build": "tsc",
-    "test": "tsx --test tests/*.test.ts",
+    "test": "npm run build && tsx --test tests/*.test.ts",
     "start": "tsx ./src/cli.ts"
   },
   "bin": {

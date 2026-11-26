@@ -84,7 +84,7 @@ const terminalUIMap: TerminalUIMap = {
       if (upToDateStatus) {
         outputs.push({
           type: "text",
-          value: `Branch '${headStatus.branchName}' is up to date with '${upToDateStatus.remote}'`,
+          value: `Branch '${headStatus.branchName}' is up to date with '${upToDateStatus.remote}'.`,
         });
       }
 

@@ -114,12 +114,14 @@ const status: GitCommand<"status">["execute"] = async (
         dir,
         path: `branch.${branchName}.remote`,
       });
-      const remoteBranch = await git.getConfig({
-        fs,
-        dir,
-        path: `branch.${branchName}.merge`,
-      });
-      const remoteRef = `refs/remotes/${remoteAlias}/${remoteBranch.slice("refs/heads/".length)}`;
+      const remoteBranch = (
+        await git.getConfig({
+          fs,
+          dir,
+          path: `branch.${branchName}.merge`,
+        })
+      ).slice("refs/heads/".length);
+      const remoteRef = `refs/remotes/${remoteAlias}/${remoteBranch}`;
       const localOID = await git.resolveRef({ fs, dir, ref: localRef });
       const remoteOID = await git.resolveRef({ fs, dir, ref: remoteRef });
       upToDateStatus =

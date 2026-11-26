@@ -201,7 +201,10 @@ function recurseCommandTree(
       };
     }
     // Traverse this node.
-    recurseCommandTree(node, commandIDs);
+    const { error: treeError } = recurseCommandTree(node, commandIDs);
+    if (treeError) {
+      return { error: treeError };
+    }
   } // End of Traversal.
   const isUniqueList = (list: string[]) => new Set(list).size === list.length;
   if (!isUniqueList(commandIDs)) {
