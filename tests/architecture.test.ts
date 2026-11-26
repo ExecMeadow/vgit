@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { verify as engineVerify } from "../src/engine/validation.js";
 import { verify as uiVerify } from "../src/terminal-ui/validation.js";
 import resolveInputs from "../src/cli/resolveInputs.js";
-import { inputOutputContracts } from "../src/gitCommandTree.js";
+import { inputSchema } from "../src/gitCommandTree.js";
 import terminalUIMap from "../src/terminal-ui/terminalUIMap.js";
 
 test("Architecture(engine): reject duplicate command IDs across domains.", () => {
@@ -35,7 +35,7 @@ test("Architecture(engine): reject duplicate command IDs across domains.", () =>
 });
 
 test("Architecture(engine): map CLI positionals using the command input contract.", () => {
-  const result = resolveInputs(inputOutputContracts["branch-create"].input, [
+  const result = resolveInputs(inputSchema["branch-create"], [
     "feature/accessibility",
   ]);
 

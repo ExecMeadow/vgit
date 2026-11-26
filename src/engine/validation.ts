@@ -3,8 +3,8 @@ import {
   Error,
   GitCommandTree,
   GitCommand,
-  GitCommandId,
-  IOValidation,
+  GitCommandID,
+  InputSchema,
 } from "../types.js";
 
 import { utils } from "../validation.js";
@@ -19,36 +19,17 @@ const {
   isFunction,
 } = utils;
 
-// Engine validation
-export const engine = {
-  isValidNodeType,
-  isValidNodeDescription,
+import { inputSchema as engineInputSchema } from "../gitCommandTree.js";
+const commandIDs = Object.keys(engineInputSchema);
+
+// Engine validation.
+export const treeValidation = {
   isValidNode,
   isValidCommandNode,
 };
-function isValidNodeType(type: unknown) {
-  if (!isString(type)) {
-    return false;
-  }
-  if (
-    type !== "group" &&
-    type !== "command" &&
-    type !== "domain" &&
-    type !== "root"
-  ) {
-    return false;
-  }
-  return true;
-}
-function isValidNodeDescription(description: unknown) {
-  if (!isString(description)) {
-    return false;
-  }
-  return true;
-}
 function isValidNode(
   node: unknown,
-): node is GitCommandTree | GitCommand<GitCommandId> {
+): node is GitCommandTree | GitCommand<GitCommandID> {
   if (!isObject(node)) {
     return false;
   }
@@ -63,16 +44,43 @@ function isValidNode(
   }
   return true;
 }
+function isValidNodeType(type: unknown) {
+  if (!isString(type)) {
+    return false;
+  }
+  if (
+    type !== "root" &&
+    type !== "domain" &&
+    type !== "group" &&
+    type !== "command"
+  ) {
+    return false;
+  }
+  return true;
+}
+function isValidNodeDescription(description: unknown) {
+  if (!isString(description)) {
+    return false;
+  }
+  return true;
+}
 function isValidCommandNode(node: unknown) {
   if (!isValidNode(node)) {
     return false;
   }
   if (
-    !hasExactKeys(node, ["id", "type", "description", "usage", "io", "execute"])
+    !hasExactKeys(node, [
+      "id",
+      "type",
+      "description",
+      "usage",
+      "inputSchema",
+      "execute",
+    ])
   ) {
     return false;
   }
-  if (!isString(node.id)) {
+  if (!isValidCommandID(node.id)) {
     return false;
   }
   if (node.type !== "command") {
@@ -81,7 +89,7 @@ function isValidCommandNode(node: unknown) {
   if (!isString(node.usage)) {
     return false;
   }
-  if (!isValidIO(node.io)) {
+  if (!isValidInputSchema(node.inputSchema, node.id)) {
     return false;
   }
   if (!isFunction(node.execute)) {
@@ -89,31 +97,36 @@ function isValidCommandNode(node: unknown) {
   }
   return true;
 }
-
-// Command IO validation
-function isValidIO(io: unknown) {
-  if (!isObject(io)) {
+function isValidCommandID(id: unknown): id is GitCommandID {
+  if (!isString(id)) {
     return false;
   }
-  if (!hasExactKeys(io, ["input", "output"])) {
-    return false;
-  }
-  if (!isObject(io.input)) {
-    return false;
-  }
-  if (!isObject(io.output)) {
+  if (!commandIDs.includes(id)) {
     return false;
   }
   return true;
 }
-function isValidUserInput<Id extends GitCommandId>(
+function isValidInputSchema(
+  inputSchema: unknown,
+  commandID: GitCommandID,
+): inputSchema is InputSchema {
+  if (!isObject(inputSchema)) {
+    return false;
+  }
+  if (inputSchema !== engineInputSchema[commandID]) {
+    return false;
+  }
+  return true;
+}
+
+function isValidUserInput<Id extends GitCommandID>(
   userInput: unknown,
-  expectedInput: IOValidation[Id]["input"],
+  inputSchema: InputSchema[Id],
 ) {
   if (!isObject(userInput)) {
     return false;
   }
-  const inputEntries = Object.entries(expectedInput);
+  const inputEntries = Object.entries(inputSchema);
   for (const [key, entry] of inputEntries) {
     // required and exists
     if (entry.isRequired && !userInput[key]) {
@@ -151,16 +164,13 @@ export const verify = {
     }
     return {};
   },
-  isValidUserInput(
-    userInput: unknown,
-    expectedInput: IOValidation[GitCommandId]["input"],
-  ) {
-    const isValid = isValidUserInput(userInput, expectedInput);
+  isValidUserInput(userInput: unknown, inputSchema: InputSchema[GitCommandID]) {
+    const isValid = isValidUserInput(userInput, inputSchema);
     if (!isValid) {
       return {
         error: {
           code: "INVALID_USER_INPUT",
-          message: `Invalid user input. Expected: ${JSON.stringify(expectedInput)} Received: ${JSON.stringify(userInput)}`,
+          message: `Invalid user input. Expected schema: ${JSON.stringify(inputSchema)} Received input: ${JSON.stringify(userInput)}`,
         },
       };
     }

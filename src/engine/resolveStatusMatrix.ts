@@ -2,7 +2,7 @@ import { InputOutputContracts as IO } from "../types.js";
 
 type StatusMatrix = [string, number, number, number][];
 
-export default function resolveMatrix(
+export default function resolveStatusMatrix(
   statusMatrix: StatusMatrix,
 ): IO["status"]["output"]["workingTreeStatus"] {
   const staged: [string, string][] = [];

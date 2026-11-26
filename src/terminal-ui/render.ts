@@ -1,14 +1,14 @@
 import format from "./format.js";
 import {
   TerminalOutput,
-  GitCommandId,
+  GitCommandID,
   InputOutputContracts as IO,
 } from "../types.js";
 import { getTerminalUI } from "./terminalUIMap.js";
 
-export default function renderGitData<Id extends GitCommandId>(
-  id: Id,
-  commandOutput: IO[Id]["output"],
+export default function renderGitData<ID extends GitCommandID>(
+  id: ID,
+  commandOutput: IO[ID]["output"],
 ) {
   const { error: outputError, ui: outputs } = getTerminalUI(id, commandOutput);
   if (outputError) {

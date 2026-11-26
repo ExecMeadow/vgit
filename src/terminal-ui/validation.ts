@@ -1,9 +1,4 @@
-import {
-  Error,
-  IOValidation,
-  TerminalUIMap,
-  TerminalOutput,
-} from "../types.js";
+import { Error, TerminalUIMap, TerminalOutput } from "../types.js";
 
 import { utils } from "../validation.js";
 const {
@@ -17,13 +12,14 @@ const {
   isFunction,
 } = utils;
 
+import { commandIDs } from "../gitCommandTree.js";
+
 // UI Validation
-export const ui = {
-  isValidTerminalOutputType,
+export const uiValidation = {
   isValidTerminalOutput,
-  isTerminalOutputArray,
+  isArrayOfTerminalOutputs,
 };
-function isValidTerminalOutputType(type: unknown): type is string {
+function isValidTerminalOutputType(type: unknown) {
   const allowedTypes = ["text", "heading", "list", "label-value"];
   if (!isString(type)) {
     return false;
@@ -42,61 +38,80 @@ function isValidTerminalOutput(
   if (!isValidTerminalOutputType(terminalOutput.type)) {
     return false;
   }
+  // Type text.
   if (terminalOutput.type === "text") {
+    const keys = Object.keys(terminalOutput);
     if (!hasKeys(terminalOutput, ["type", "value"])) {
       return false;
     }
-    if ("style" in terminalOutput && !isString(terminalOutput.style)) {
+    if (keys.length === 3 && !keys.includes("style")) {
       return false;
     }
-    if (!isString(terminalOutput.value)) {
+    const { style, value } = terminalOutput;
+    if ("style" in terminalOutput && !isString(style)) {
       return false;
     }
+    if (!isString(value)) {
+      return false;
+    }
+    // Type heading.
   } else if (terminalOutput.type === "heading") {
     if (!hasExactKeys(terminalOutput, ["type", "value"])) {
       return false;
     }
-    if (!isString(terminalOutput.value)) {
+    const { value } = terminalOutput;
+    if (!isString(value)) {
       return false;
     }
+    // Type list.
   } else if (terminalOutput.type === "list") {
     if (!hasExactKeys(terminalOutput, ["type", "style", "values"])) {
       return false;
     }
-    if (!isArray(terminalOutput.values)) {
+    const { style, values } = terminalOutput;
+    if (!isString(style)) {
       return false;
     }
-    if (!isArrayOfStrings(terminalOutput.values)) {
+    if (!isArray(values)) {
       return false;
     }
+    if (!isArrayOfStrings(values)) {
+      return false;
+    }
+    // Type label-value
   } else if (terminalOutput.type === "label-value") {
     if (!hasExactKeys(terminalOutput, ["type", "label", "value"])) {
       return false;
     }
-    if (!isString(terminalOutput.label)) {
+    const { label, value } = terminalOutput;
+    if (!isString(label)) {
       return false;
     }
-    if (!isString(terminalOutput.value)) {
+    if (!isString(value)) {
       return false;
     }
   }
-
   return true;
 }
-function isTerminalOutputArray(
+function isArrayOfTerminalOutputs(
   terminalOutputs: unknown[],
 ): terminalOutputs is TerminalOutput[] {
   return terminalOutputs.every((output) => isValidTerminalOutput(output));
 }
-function isValidCoverage(
-  inputOutputContracts: IOValidation,
-  uiMap: Record<string, unknown>,
-) {
-  const commandIdList = Object.keys(inputOutputContracts);
-  if (!hasExactKeys(uiMap, commandIdList)) {
+function isTerminalUIMap(uiMap: unknown): uiMap is TerminalUIMap {
+  if (!isObject(uiMap)) {
     return false;
   }
-  for (const commandId of commandIdList) {
+  if (!isValidCoverage(uiMap)) {
+    return false;
+  }
+  return true;
+}
+function isValidCoverage(uiMap: Record<string, unknown>) {
+  if (!hasExactKeys(uiMap, commandIDs)) {
+    return false;
+  }
+  for (const commandId of commandIDs) {
     if (!isObject(uiMap[commandId])) {
       return false;
     }
@@ -109,33 +124,21 @@ function isValidCoverage(
   }
   return true;
 }
-function isTerminalUIMap(
-  uiMap: unknown,
-  IOContracts: IOValidation,
-): uiMap is TerminalUIMap {
-  if (!isObject(uiMap)) {
-    return false;
-  }
-  if (!isValidCoverage(IOContracts, uiMap)) {
-    return false;
-  }
-  return true;
-}
 
 export const verify = {
-  areValidTerminalOutputs(outputs: unknown[]): { error?: Error } {
-    if (!isTerminalOutputArray(outputs)) {
+  areValidTerminalOutputs(outputs: unknown): { error?: Error } {
+    if (!isArray(outputs) || !isArrayOfTerminalOutputs(outputs)) {
       return {
         error: {
           code: "INVALID_OUTPUT",
-          message: `Output array is invalid. Received: ${outputs}`,
+          message: `Terminal output array is invalid. Received: ${outputs}`,
         },
       };
     }
     return {};
   },
-  isValidTerminalUIMap(uiMap: unknown, ioContracts: IOValidation) {
-    if (!isTerminalUIMap(uiMap, ioContracts)) {
+  isValidTerminalUIMap(uiMap: unknown) {
+    if (!isTerminalUIMap(uiMap)) {
       return {
         error: { code: "INVALID_MAP", message: "Invalid terminal ui map." },
       };

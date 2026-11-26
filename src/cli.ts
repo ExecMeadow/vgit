@@ -19,7 +19,7 @@ import fs from "node:fs";
 
 import { verify as engineVerify } from "./engine/validation.js";
 import { verify as uiVerify } from "./terminal-ui/validation.js";
-import gitCommandTree, { inputOutputContracts } from "./gitCommandTree.js";
+import gitCommandTree from "./gitCommandTree.js";
 import terminalUIMap from "./terminal-ui/terminalUIMap.js";
 
 // Validate git command tree.
@@ -29,10 +29,7 @@ if (treeError) {
   process.exit(1);
 }
 // validate terminal UI map.
-const { error: uiError } = uiVerify.isValidTerminalUIMap(
-  terminalUIMap,
-  inputOutputContracts,
-);
+const { error: uiError } = uiVerify.isValidTerminalUIMap(terminalUIMap);
 if (uiError) {
   console.error("Error: invalid terminal UI map. " + uiError.message);
   process.exit(1);
@@ -109,7 +106,7 @@ if (positionalsError) {
     }
     case "command": {
       const { error: inputError, userInput } = resolveInputs(
-        node.io.input,
+        node.inputSchema,
         params,
       );
       if (inputError) {

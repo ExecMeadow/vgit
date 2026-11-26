@@ -2,16 +2,16 @@ import {
   Error,
   EnvironmentContext,
   GitCommand,
-  GitCommandId,
+  GitCommandID,
   InputOutputContracts as IO,
 } from "../types.js";
 
-export default async function execute<Id extends GitCommandId>(
-  command: GitCommand<Id>,
-  inputs: IO[Id]["input"],
+export default async function execute<ID extends GitCommandID>(
+  command: GitCommand<ID>,
+  inputs: IO[ID]["input"],
   context: EnvironmentContext,
 ): Promise<
-  | { data: IO[Id]["output"]; commandId: Id; error?: never }
+  | { data: IO[ID]["output"]; commandId: ID; error?: never }
   | { error: Error; data?: never; commandId?: never }
 > {
   try {

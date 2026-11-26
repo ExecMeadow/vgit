@@ -2,23 +2,23 @@
 type GitCommandTree = {
   type: "group" | "domain" | "root";
   description: string;
-  [seg: string]: GitCommandTree | GitCommand<GitCommandId> | string | undefined;
+  [seg: string]: GitCommandTree | GitCommand<GitCommandID> | string | undefined;
 };
-type GitCommand<Id extends GitCommandId> = {
+type GitCommand<ID extends GitCommandID> = {
   type: "command";
-  id: Id;
+  id: ID;
   description: string;
   usage: string;
-  io: IOValidation[Id];
+  inputSchema: InputSchema[ID];
   execute(
-    commandInput: InputOutputContracts[Id]["input"],
+    commandInput: InputOutputContracts[ID]["input"],
     context: EnvironmentContext,
   ): Promise<
-    | { data: InputOutputContracts[Id]["output"]; error?: never }
+    | { data: InputOutputContracts[ID]["output"]; error?: never }
     | { error: Error; data?: never }
   >;
 };
-type GitCommandId = keyof InputOutputContracts;
+type GitCommandID = keyof InputOutputContracts;
 type InputOutputContracts = {
   "branch-list": {
     input: { [k in string]: never };
@@ -49,19 +49,11 @@ type InputOutputContracts = {
     };
   };
 };
-type IOValidation = {
-  [Id in GitCommandId]: {
-    input: {
-      [K in keyof InputOutputContracts[Id]["input"]]: {
-        isRequired: boolean;
-        isValid: (arg: InputOutputContracts[Id]["input"][K]) => boolean;
-      };
-    };
-    output: {
-      [K in keyof InputOutputContracts[Id]["output"]]: {
-        isRequired: boolean;
-        isValid: (arg: InputOutputContracts[Id]["output"][K]) => boolean;
-      };
+type InputSchema = {
+  [ID in GitCommandID]: {
+    [K in keyof InputOutputContracts[ID]["input"]]: {
+      isRequired: boolean;
+      isValid: (value: unknown) => boolean;
     };
   };
 };
@@ -72,7 +64,7 @@ type EnvironmentContext = {
 
 // Define terminal UI types.
 type TerminalUIMap = {
-  [Id in GitCommandId]: {
+  [Id in GitCommandID]: {
     present: (
       commandOutput: InputOutputContracts[Id]["output"],
     ) => TerminalOutput[];
@@ -93,11 +85,11 @@ type Error = {
 export {
   GitCommandTree,
   GitCommand,
-  GitCommandId,
+  GitCommandID,
   TerminalUIMap,
   TerminalOutput,
   EnvironmentContext,
   InputOutputContracts,
-  IOValidation,
+  InputSchema,
   Error,
 };

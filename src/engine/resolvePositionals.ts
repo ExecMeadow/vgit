@@ -1,10 +1,10 @@
-import { GitCommandTree, GitCommand, GitCommandId, Error } from "../types.js";
+import { GitCommandTree, GitCommand, GitCommandID, Error } from "../types.js";
 import commandTree from "../gitCommandTree.js";
 
 export default function resolvePositionals(positionals: string[]):
   | { error: Error; node?: never; params?: never }
   | {
-      node: GitCommandTree | GitCommand<GitCommandId>;
+      node: GitCommandTree | GitCommand<GitCommandID>;
       params: string[];
       error?: never;
     } {

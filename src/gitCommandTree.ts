@@ -1,15 +1,16 @@
 import git from "isomorphic-git";
 import {
   InputOutputContracts as IO,
-  IOValidation,
+  InputSchema,
   GitCommandTree,
   GitCommand,
+  GitCommandID,
   EnvironmentContext as EnvContext,
 } from "./types.js";
 import { utils } from "./validation.js";
-import resolveMatrix from "./engine/resolveMatrix.js";
+import resolveStatusMatrix from "./engine/resolveStatusMatrix.js";
 
-const { isBoolean, isObject, isString, isArray, isArrayOfStrings } = utils;
+const { isString } = utils;
 
 /* Git Command Registry */
 // Branch
@@ -132,7 +133,7 @@ const status: GitCommand<"status">["execute"] = async (
 
     // Fetch working tree status.
     const statusMatrix = await git.statusMatrix({ fs, dir });
-    const workingTreeStatus = resolveMatrix(statusMatrix);
+    const workingTreeStatus = resolveStatusMatrix(statusMatrix);
     return {
       data: { headStatus, upToDateStatus, workingTreeStatus },
     };
@@ -141,65 +142,16 @@ const status: GitCommand<"status">["execute"] = async (
   }
 };
 
-/* IO Contracts */
-export const inputOutputContracts: IOValidation = {
-  "branch-list": {
-    input: {},
-    output: {
-      branchList: { isRequired: true, isValid: isArrayOfStrings },
-      currentBranch: { isRequired: false, isValid: isString },
-    },
-  },
-  "branch-create": {
-    input: { branchName: { isRequired: true, isValid: isString } },
-    output: {
-      createdBranchName: { isRequired: true, isValid: isString },
-    },
-  },
-  "branch-delete": {
-    input: { branchName: { isRequired: true, isValid: isString } },
-    output: {
-      deletedBranchName: { isRequired: true, isValid: isString },
-      oid: { isRequired: true, isValid: isString },
-    },
-  },
-  "tag-list": {
-    input: {},
-    output: {
-      tagList: { isRequired: true, isValid: isArrayOfStrings },
-    },
-  },
-  status: {
-    input: {},
-    output: {
-      headStatus: {
-        isRequired: true,
-        isValid: (ele) =>
-          isObject(ele) &&
-          isBoolean(ele.detached) &&
-          (ele.branchName ? isString(ele.branchName) : true),
-      },
-      upToDateStatus: {
-        isRequired: true,
-        isValid: (ele) => (ele ? isBoolean(ele) : true),
-      },
-      workingTreeStatus: {
-        isRequired: true,
-        isValid: (ele: unknown) => {
-          return (
-            isObject(ele) &&
-            isArray(ele.untracked) &&
-            isArrayOfStrings(ele.untracked) &&
-            isArray(ele.staged) &&
-            isArrayOfStrings(ele.staged) &&
-            isArray(ele.unstaged) &&
-            isArrayOfStrings(ele.unstaged)
-          );
-        },
-      },
-    },
-  },
+/* Input Schemas */
+// Map command ID to input schema.
+export const inputSchema: InputSchema = {
+  "branch-list": {},
+  "branch-create": { branchName: { isRequired: true, isValid: isString } },
+  "branch-delete": { branchName: { isRequired: true, isValid: isString } },
+  "tag-list": {},
+  status: {},
 };
+export const commandIDs = Object.keys(inputSchema) as GitCommandID[];
 
 const program = "vgit";
 /* Git Command Tree */
@@ -214,7 +166,7 @@ const gitCommandTree: GitCommandTree = {
       id: "branch-list",
       description: "List git branches",
       usage: `${program} branch list`,
-      io: inputOutputContracts["branch-list"],
+      inputSchema: inputSchema["branch-list"],
       execute: branch.list,
     },
     create: {
@@ -222,7 +174,7 @@ const gitCommandTree: GitCommandTree = {
       id: "branch-create",
       description: "Create a branch",
       usage: `${program} branch create <branch-name>`,
-      io: inputOutputContracts["branch-create"],
+      inputSchema: inputSchema["branch-create"],
       execute: branch.create,
     },
     delete: {
@@ -230,7 +182,7 @@ const gitCommandTree: GitCommandTree = {
       id: "branch-delete",
       description: "Delete a branch",
       usage: `${program} branch delete <branch-name>`,
-      io: inputOutputContracts["branch-delete"],
+      inputSchema: inputSchema["branch-delete"],
       execute: branch.delete,
     },
     //switch: { leaf },
@@ -246,7 +198,7 @@ const gitCommandTree: GitCommandTree = {
       id: "tag-list",
       description: "List git tags",
       usage: `${program} tag list`,
-      io: inputOutputContracts["tag-list"],
+      inputSchema: inputSchema["tag-list"],
       execute: tag.list,
     },
     //  create: { annotated: {}, lightweight: {} },
@@ -259,7 +211,7 @@ const gitCommandTree: GitCommandTree = {
     description:
       "Display head status, up to date status, and working tree status",
     usage: "vgit status",
-    io: inputOutputContracts["status"],
+    inputSchema: inputSchema["status"],
     execute: status,
   },
   /*

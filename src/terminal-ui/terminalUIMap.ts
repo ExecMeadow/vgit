@@ -2,16 +2,16 @@ import {
   TerminalUIMap,
   TerminalOutput,
   InputOutputContracts as IO,
-  GitCommandId,
+  GitCommandID,
   Error,
 } from "../types.js";
 
 // Function: get terminal UI.
 // given: git-command-id and command output data
 // return: terminal ui or a missing data error
-export function getTerminalUI<Id extends GitCommandId>(
-  id: Id,
-  commandOutput: IO[Id]["output"],
+export function getTerminalUI<ID extends GitCommandID>(
+  id: ID,
+  commandOutput: IO[ID]["output"],
 ): { error: Error; ui?: never } | { ui: TerminalOutput[]; error?: never } {
   return { ui: terminalUIMap[id].present(commandOutput) };
 }
