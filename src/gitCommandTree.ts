@@ -148,7 +148,7 @@ const status: GitCommand<"status">["execute"] = async (
       fullname: true,
     });
     if (localRef) {
-      const branchName = localRef.slice("refs/heads".length);
+      const branchName = localRef.slice("refs/heads/".length);
       const remoteAlias = await git.getConfig({
         fs,
         dir,
@@ -160,7 +160,7 @@ const status: GitCommand<"status">["execute"] = async (
         path: `branch.${branchName}.merge`,
       });
       if (remoteAlias && remoteBranchRef) {
-        const remoteBranch = remoteBranchRef.slice("refs/heads".length);
+        const remoteBranch = remoteBranchRef.slice("refs/heads/".length);
         const remoteRef = `refs/remotes/${remoteAlias}/${remoteBranch}`;
         const localOID = await git.resolveRef({ fs, dir, ref: localRef });
         const remoteOID = await git.resolveRef({ fs, dir, ref: remoteRef });

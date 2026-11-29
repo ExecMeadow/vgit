@@ -89,7 +89,7 @@ const terminalUIMap: TerminalUIMap = {
       if (upToDateStatus?.kind === "upToDate") {
         outputs.push({
           type: "text",
-          value: `Commit log of branch '${upToDateStatus.branchName}' is up to date with '${upToDateStatus.remote}'.`,
+          value: `Branch '${upToDateStatus.branchName}' is up to date with '${upToDateStatus.remote}'.`,
         });
       }
 

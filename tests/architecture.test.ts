@@ -112,7 +112,7 @@ test("Architecture(UI): status presentation identifies the status of HEAD, remot
     { type: "text", value: "You are on branch 'main'." },
     {
       type: "text",
-      value: "Commit log of branch 'main' is up to date with 'origin/main'.",
+      value: "Branch 'main' is up to date with 'origin/main'.",
     },
     { type: "text", value: "" },
     { type: "text", value: "1 staged file." },
