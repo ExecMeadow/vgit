@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 
 import { parseArgs } from "node:util";
-import packageJson from "../package.json" with { type: "json" };
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+const { version } = require("../package.json") as { version: string };
 
 import { Error } from "./types.js";
 import respondToHelp from "./cli/respondToHelp.js";
@@ -54,7 +56,7 @@ if (flagValues.version) {
     console.error("error: --version must be used by itself.");
     process.exit(1);
   }
-  console.log(`@execmeadow/vgit ${packageJson.version}`);
+  console.log(`@execmeadow/vgit ${version}`);
   process.exit(0);
 }
 
