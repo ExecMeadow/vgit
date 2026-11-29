@@ -39,12 +39,15 @@ type InputOutputContracts = {
   status: {
     input: { [k in string]: never };
     output: {
-      headStatus: { branchName?: string; detached: boolean; oid?: string };
-      upToDateStatus?: { upToDate: true; remote: string };
+      headStatus:
+        | { kind: "attached"; branchName: string }
+        | { kind: "detached"; oid: string }
+        | { kind: "unborn"; branchName: string };
+      upToDateStatus?: { kind: "upToDate"; branchName: string; remote: string };
       workingTreeStatus: {
-        untracked: string[];
         staged: [string, string][];
         unstaged: [string, string][];
+        untracked: string[];
       };
     };
   };
@@ -81,6 +84,7 @@ type Error = {
   code: string;
   message: string;
 };
+type StatusMatrix = [string, number, number, number][];
 
 export {
   GitCommandTree,
@@ -92,4 +96,5 @@ export {
   InputOutputContracts,
   InputSchema,
   Error,
+  StatusMatrix,
 };

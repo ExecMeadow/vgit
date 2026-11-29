@@ -64,9 +64,9 @@ function isValidNodeDescription(description: unknown) {
   }
   return true;
 }
-function isValidCommandNode(node: unknown) {
+function isValidCommandNode(node: unknown): { error?: Error } {
   if (!isValidNode(node)) {
-    return false;
+    return { error: { code: "INVALID_NODE", message: "Invalid node." } };
   }
   if (
     !hasExactKeys(node, [
@@ -78,24 +78,34 @@ function isValidCommandNode(node: unknown) {
       "execute",
     ])
   ) {
-    return false;
+    return {
+      error: { code: "INVALID_COMMAND", message: "Invalid command node." },
+    };
   }
   if (!isValidCommandID(node.id)) {
-    return false;
+    return { error: { code: "INVALID_ID", message: "Invalid command id." } };
   }
   if (node.type !== "command") {
-    return false;
+    return {
+      error: { code: "INVALID_TYPE", message: "Invalid command type." },
+    };
   }
   if (!isString(node.usage)) {
-    return false;
+    return {
+      error: { code: "INVALID_USAGE", message: "Invalid command usage." },
+    };
   }
   if (!isValidInputSchema(node.inputSchema, node.id)) {
-    return false;
+    return {
+      error: { code: "INVALID_SCHEMA", message: "Invalid command schema." },
+    };
   }
   if (!isFunction(node.execute)) {
-    return false;
+    return {
+      error: { code: "INVALID_EXECUTE", message: "Invalid command execution." },
+    };
   }
-  return true;
+  return {};
 }
 function isValidCommandID(id: unknown): id is GitCommandID {
   if (!isString(id)) {
@@ -150,11 +160,11 @@ export const verify = {
         },
       };
     }
-    if (tree.type === "command") {
+    if (tree.type !== "root") {
       return {
         error: {
           code: "INVALID_TREE",
-          message: `Received node of type command instead of group.`,
+          message: `Tree node must be of type root. Received node type:${tree.type}`,
         },
       };
     }
@@ -192,13 +202,9 @@ function recurseCommandTree(
     }
     // Halt once command is detected.
     if (node.type === "command") {
-      if (!isValidCommandNode(node)) {
-        return {
-          error: {
-            code: "INVALID_NODE",
-            message: `Invalid command node: ${JSON.stringify(node)}`,
-          },
-        };
+      const { error: commandError } = isValidCommandNode(node);
+      if (commandError) {
+        return { error: commandError };
       }
       commandIDs.push(node.id);
       continue;
@@ -206,7 +212,7 @@ function recurseCommandTree(
       return {
         error: {
           code: "INVALID_NODE",
-          message: `Invalid group node: ${node}`,
+          message: `Invalid node: ${node}`,
         },
       };
     }

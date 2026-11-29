@@ -70,27 +70,32 @@ const terminalUIMap: TerminalUIMap = {
     present: (commandOutput: IO["status"]["output"]) => {
       const { headStatus, upToDateStatus, workingTreeStatus } = commandOutput;
       const outputs: TerminalOutput[] = [];
-      if (headStatus.detached) {
+      if (headStatus.kind === "detached") {
         outputs.push({
           type: "text",
-          value: `You are detached, on commit ${headStatus.oid}.`,
+          value: `You are detached on commit ${headStatus.oid}.`,
         });
-      } else {
+      } else if (headStatus.kind === "attached") {
         outputs.push({
           type: "text",
           value: `You are on branch '${headStatus.branchName}'.`,
         });
-      }
-      if (upToDateStatus) {
+      } else if (headStatus.kind === "unborn") {
         outputs.push({
           type: "text",
-          value: `Branch '${headStatus.branchName}' is up to date with '${upToDateStatus.remote}'.`,
+          value: `Make a commit to create your first branch: '${headStatus.branchName}'.`,
+        });
+      }
+      if (upToDateStatus?.kind === "upToDate") {
+        outputs.push({
+          type: "text",
+          value: `Commit log of branch '${upToDateStatus.branchName}' is up to date with '${upToDateStatus.remote}'.`,
         });
       }
 
-      outputs.push({ type: "text", value: "" });
       const { untracked, staged, unstaged } = workingTreeStatus;
       if (staged.length > 0) {
+        outputs.push({ type: "text", value: "" });
         outputs.push({
           type: "text",
           value: `${staged.length} staged file${isPlural(staged) ? "s" : ""}.`,
@@ -102,6 +107,7 @@ const terminalUIMap: TerminalUIMap = {
         outputs.push({ type: "list", style: "indented", values: stagedList });
       }
       if (unstaged.length > 0) {
+        outputs.push({ type: "text", value: "" });
         outputs.push({
           type: "text",
           value: `${unstaged.length} unstaged file${isPlural(unstaged) ? "s" : ""}.`,
@@ -113,11 +119,27 @@ const terminalUIMap: TerminalUIMap = {
         outputs.push({ type: "list", style: "indented", values: unstagedList });
       }
       if (untracked.length > 0) {
+        outputs.push({ type: "text", value: "" });
         outputs.push({
           type: "text",
           value: `${untracked.length} untracked file${isPlural(untracked) ? "s" : ""}.`,
         });
+        /*const untrackedList: string[] = [];
+	for (const file of untracked) {
+		untrackedList.push(`untracked: ${file}`)
+	}*/
         outputs.push({ type: "list", style: "indented", values: untracked });
+      }
+      if (
+        staged.length === 0 &&
+        unstaged.length === 0 &&
+        untracked.length == 0
+      ) {
+        outputs.push({ type: "text", value: "" });
+        outputs.push({
+          type: "text",
+          value: `No changes to commit.`,
+        });
       }
       return outputs;
     },

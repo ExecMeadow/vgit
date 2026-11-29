@@ -23,7 +23,7 @@ export default async function execute<ID extends GitCommandID>(
       return {
         error: {
           code: "EXECUTION_FAILED",
-          message: `Failed to execute command: ${command}\n\n${executionError.message}`,
+          message: `Failed to execute command: ${command.id}\n\n${executionError.message}`,
         },
       };
     }
@@ -32,7 +32,7 @@ export default async function execute<ID extends GitCommandID>(
     return {
       error: {
         code: "EXECUTION_FAILED",
-        message: `Failed to execute command: ${command}\n\n${err}`,
+        message: `Failed to execute command: ${command.id}\n\n${err}`,
       },
     };
   }

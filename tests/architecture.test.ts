@@ -8,12 +8,12 @@ import { inputSchema } from "../src/gitCommandTree.js";
 import terminalUIMap from "../src/terminal-ui/terminalUIMap.js";
 
 test("Architecture(engine): reject duplicate command IDs across domains.", () => {
-  const leaf = (id: string) => ({
+  const malformedLeaf = (id: string) => ({
     type: "command",
     id,
     description: "command description",
     usage: "vgit usage",
-    io: { input: {}, output: {} },
+    inputSchema: {},
     execute: async () => ({ data: {} }),
   });
   const tree = {
@@ -22,23 +22,47 @@ test("Architecture(engine): reject duplicate command IDs across domains.", () =>
     branch: {
       type: "domain",
       description: "domain description",
-      list: leaf("duplicate-command-id"),
+      list: malformedLeaf("duplicate-command-id"),
     },
     tag: {
       type: "domain",
       description: "tags",
-      list: leaf("duplicate-command-id"),
+      list: malformedLeaf("duplicate-command-id"),
     },
   };
-
   assert.equal(engineVerify.isValidCommandTree(tree).error?.code, "INVALID_ID");
+});
+
+test("Architecture(engine): reject malformed nested command nodes.", () => {
+  const malformedLeaf = {
+    type: "command",
+    id: "branch-list",
+    inputSchema: {},
+    execute: async () => ({ data: {} }),
+  };
+  const tree = {
+    type: "root",
+    description: "root description",
+    branch: {
+      type: "domain",
+      description: "manage branches",
+      list: {
+        type: "command",
+        description: "list branches",
+        list: malformedLeaf,
+      },
+    },
+  };
+  assert.equal(
+    engineVerify.isValidCommandTree(tree).error?.code,
+    "INVALID_COMMAND",
+  );
 });
 
 test("Architecture(engine): map CLI positionals using the command input contract.", () => {
   const result = resolveInputs(inputSchema["branch-create"], [
     "feature/accessibility",
   ]);
-
   assert.deepEqual(result, {
     userInput: { branchName: "feature/accessibility" },
   });
@@ -59,7 +83,6 @@ test("Architecture(UI): branch-list presentation is semantic and identifies the 
     branchList: ["main", "feature/accessibility"],
     currentBranch: "main",
   });
-
   assert.deepEqual(output, [
     { type: "heading", value: "Branches:" },
     { type: "text", value: "2 branches found." },
@@ -67,6 +90,50 @@ test("Architecture(UI): branch-list presentation is semantic and identifies the 
       type: "list",
       style: "indented",
       values: ["main (current branch)", "feature/accessibility"],
+    },
+  ]);
+});
+
+test("Architecture(UI): status presentation identifies the status of HEAD, remote, and working directory changes.", () => {
+  const output = terminalUIMap["status"].present({
+    headStatus: { kind: "attached", branchName: "main" },
+    upToDateStatus: {
+      kind: "upToDate",
+      branchName: "main",
+      remote: "origin/main",
+    },
+    workingTreeStatus: {
+      untracked: ["file.txt"],
+      staged: [["A.txt", "modified"]],
+      unstaged: [["B.txt", "deleted"]],
+    },
+  });
+  assert.deepEqual(output, [
+    { type: "text", value: "You are on branch 'main'." },
+    {
+      type: "text",
+      value: "Commit log of branch 'main' is up to date with 'origin/main'.",
+    },
+    { type: "text", value: "" },
+    { type: "text", value: "1 staged file." },
+    {
+      type: "list",
+      style: "indented",
+      values: ["modified: A.txt"],
+    },
+    { type: "text", value: "" },
+    { type: "text", value: "1 unstaged file." },
+    {
+      type: "list",
+      style: "indented",
+      values: ["deleted: B.txt"],
+    },
+    { type: "text", value: "" },
+    { type: "text", value: "1 untracked file." },
+    {
+      type: "list",
+      style: "indented",
+      values: ["file.txt"],
     },
   ]);
 });

@@ -11,6 +11,9 @@ import { utils } from "./validation.js";
 import resolveStatusMatrix from "./engine/resolveStatusMatrix.js";
 
 const { isString } = utils;
+const regex = {
+  branchName: /^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*$/,
+};
 
 /* Git Command Registry */
 // Branch
@@ -18,30 +21,43 @@ const branch = {
   list: (async (commandInput, context) => {
     const { fs, dir } = context;
     try {
-      // Fetch branch list.
       const branchList = await git.listBranches({ fs, dir });
-      // Fetch current branch.
-      const currentBranch = await git.currentBranch({ fs, dir });
-      // Return data.
+      const currentBranch = await git.currentBranch({ fs, dir, test: true });
       return {
         data: {
           branchList,
           currentBranch: currentBranch ?? undefined,
         },
       };
-      // Catch error.
     } catch (err: unknown) {
-      return { error: { code: "FAILED_GIT_COMMAND", message: `${err}` } };
+      return { error: { code: "FAILED_EXECUTION", message: `${err}` } };
     }
   }) satisfies GitCommand<"branch-list">["execute"],
   create: (async (commandInput, context) => {
     const { fs, dir } = context;
-    const { branchName } = commandInput;
+    const { branchName: givenBranchName } = commandInput;
+    const branchList = await git.listBranches({ fs, dir });
+    const isValidBranchName = regex.branchName.test(givenBranchName);
+    if (branchList.length === 0) {
+      return {
+        error: {
+          code: "FAILED_EXECUTION",
+          message: `Failed to create a branch. Expected an initial commit, no commit not found.`,
+        },
+      };
+    } else if (!isValidBranchName) {
+      return {
+        error: {
+          code: "FAILED_EXECUTION",
+          message: `Invalid branch name. Received: '${givenBranchName}'`,
+        },
+      };
+    }
     try {
-      await git.branch({ fs, dir, ref: branchName ?? "" });
-      return { data: { createdBranchName: branchName } };
+      await git.branch({ fs, dir, ref: givenBranchName });
+      return { data: { createdBranchName: givenBranchName } };
     } catch (err: unknown) {
-      return { error: { code: "FAILED_GIT_COMMAND", message: `${err}` } };
+      return { error: { code: "FAILED_EXECUTION", message: `${err}` } };
     }
   }) satisfies GitCommand<"branch-create">["execute"],
   delete: (async (
@@ -49,20 +65,30 @@ const branch = {
     context: EnvContext,
   ) => {
     const { fs, dir } = context;
-    const { branchName } = commandInput;
+    const { branchName: givenBranchName } = commandInput;
     try {
-      // Retrieve commit hash that this branch is pointing to:
-      const objectId = await git.resolveRef({
-        fs,
-        dir,
-        ref: `refs/heads/${branchName}`,
-      });
-      await git.deleteBranch({ fs, dir, ref: branchName ?? "" });
-      return {
-        data: { deletedBranchName: branchName, oid: objectId.slice(0, 7) },
-      };
+      const branchList = await git.listBranches({ fs, dir });
+      // if branch exists, delete it.
+      if (branchList.includes(givenBranchName)) {
+        const oid = await git.resolveRef({
+          fs,
+          dir,
+          ref: `refs/heads/${givenBranchName}`,
+        });
+        await git.deleteBranch({ fs, dir, ref: givenBranchName });
+        return {
+          data: { deletedBranchName: givenBranchName, oid: oid.slice(0, 7) },
+        };
+      } else {
+        return {
+          error: {
+            code: "FAILED_EXECUTION",
+            message: `Branch '${givenBranchName}' does not exist.`,
+          },
+        };
+      }
     } catch (err: unknown) {
-      return { error: { code: "FAILED_GIT_COMMAND", message: `${err}` } };
+      return { error: { code: "FAILED_EXECUTION", message: `${err}` } };
     }
   }) satisfies GitCommand<"branch-delete">["execute"],
 };
@@ -82,7 +108,7 @@ const tag = {
       };
       // Catch error.
     } catch (err: unknown) {
-      return { error: { code: "FAILED_GIT_COMMAND", message: `${err}` } };
+      return { error: { code: "FAILED_EXECUTION", message: `${err}` } };
     }
   }) satisfies GitCommand<"tag-list">["execute"],
 };
@@ -93,47 +119,74 @@ const status: GitCommand<"status">["execute"] = async (
   context,
 ) => {
   const { fs, dir } = context;
-  try {
-    // Fetch head status.
-    const branchName = await git.currentBranch({ fs, dir, fullname: false });
-    const oid = await git.resolveRef({
+  // Fetch head status.
+  async function getHeadStatus() {
+    // git-current-branch: Name of branch or undefined when head is detached.
+    const branchList = await git.listBranches({ fs, dir });
+    const branchName = await git.currentBranch({
       fs,
       dir,
-      ref: `refs/heads/${branchName}`,
+      test: true,
+      fullname: false,
     });
-    const headStatus = branchName
-      ? { branchName, detached: false, oid: undefined }
-      : { detached: true, oid: oid.slice(0, 7), branchName: undefined };
-
-    // Fetch and compare local versus remote.
-    let upToDateStatus: { upToDate: true; remote: string } | undefined =
-      undefined;
-    const localRef = await git.currentBranch({ fs, dir, fullname: true });
+    if (branchList.length > 0) {
+      const oid = await git.resolveRef({ fs, dir, ref: "HEAD" });
+      return branchName
+        ? { kind: "attached" as const, branchName, oid: oid.slice(0, 7) }
+        : { kind: "detached" as const, oid: oid.slice(0, 7) };
+    } else {
+      const branchName = await git.currentBranch({ fs, dir, fullname: false });
+      return { kind: "unborn" as const, branchName: branchName ?? "" };
+    }
+  }
+  // Fetch and compare local versus remote.
+  async function getUpToDateStatus() {
+    const localRef = await git.currentBranch({
+      fs,
+      dir,
+      test: true,
+      fullname: true,
+    });
     if (localRef) {
+      const branchName = localRef.slice("refs/heads".length);
       const remoteAlias = await git.getConfig({
         fs,
         dir,
         path: `branch.${branchName}.remote`,
       });
-      const remoteBranch = (
-        await git.getConfig({
-          fs,
-          dir,
-          path: `branch.${branchName}.merge`,
-        })
-      ).slice("refs/heads/".length);
-      const remoteRef = `refs/remotes/${remoteAlias}/${remoteBranch}`;
-      const localOID = await git.resolveRef({ fs, dir, ref: localRef });
-      const remoteOID = await git.resolveRef({ fs, dir, ref: remoteRef });
-      upToDateStatus =
-        localOID === remoteOID
-          ? { upToDate: true, remote: `${remoteAlias}/${remoteBranch}` }
-          : undefined;
+      const remoteBranchRef = await git.getConfig({
+        fs,
+        dir,
+        path: `branch.${branchName}.merge`,
+      });
+      if (remoteAlias && remoteBranchRef) {
+        const remoteBranch = remoteBranchRef.slice("refs/heads".length);
+        const remoteRef = `refs/remotes/${remoteAlias}/${remoteBranch}`;
+        const localOID = await git.resolveRef({ fs, dir, ref: localRef });
+        const remoteOID = await git.resolveRef({ fs, dir, ref: remoteRef });
+        const upToDateStatus =
+          localOID === remoteOID
+            ? {
+                kind: "upToDate" as const,
+                branchName,
+                remote: `${remoteAlias}/${remoteBranch}`,
+              }
+            : undefined;
+        return upToDateStatus;
+      }
     }
-
-    // Fetch working tree status.
+    return undefined;
+  }
+  // Fetch working tree status.
+  async function getWorkingTreeStatus() {
     const statusMatrix = await git.statusMatrix({ fs, dir });
     const workingTreeStatus = resolveStatusMatrix(statusMatrix);
+    return workingTreeStatus;
+  }
+  try {
+    const headStatus = await getHeadStatus();
+    const upToDateStatus = await getUpToDateStatus();
+    const workingTreeStatus = await getWorkingTreeStatus();
     return {
       data: { headStatus, upToDateStatus, workingTreeStatus },
     };
