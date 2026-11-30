@@ -69,7 +69,7 @@ function isValidTerminalOutput(
       return false;
     }
     const { style, values } = terminalOutput;
-    if (!isString(style)) {
+    if (!isString(style) || (style !== "indented" && style !== "numbered")) {
       return false;
     }
     if (!isArray(values)) {

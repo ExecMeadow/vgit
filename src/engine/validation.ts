@@ -4,7 +4,7 @@ import {
   GitCommandTree,
   GitCommand,
   GitCommandID,
-  InputSchema,
+  InputSpecificationsMap as InputSpecsMap,
 } from "../types.js";
 
 import { utils } from "../validation.js";
@@ -13,14 +13,15 @@ const {
   hasKeys,
   hasExactKeys,
   isString,
-  //isArray,
+  isArray,
   //isArrayOfStrings,
   //isArrayOfObjects,
   isFunction,
+  isBoolean,
 } = utils;
 
-import { inputSchema as engineInputSchema } from "../gitCommandTree.js";
-const commandIDs = Object.keys(engineInputSchema);
+import { inputSpecsMap as engineInputSpecsMap } from "../gitCommandTree.js";
+const commandIDs = Object.keys(engineInputSpecsMap);
 
 // Engine validation.
 export const treeValidation = {
@@ -74,7 +75,7 @@ function isValidCommandNode(node: unknown): { error?: Error } {
       "type",
       "description",
       "usage",
-      "inputSchema",
+      "inputSpecs",
       "execute",
     ])
   ) {
@@ -95,9 +96,12 @@ function isValidCommandNode(node: unknown): { error?: Error } {
       error: { code: "INVALID_USAGE", message: "Invalid command usage." },
     };
   }
-  if (!isValidInputSchema(node.inputSchema, node.id)) {
+  if (!isValidInputSpec(node.inputSpecs, node.id)) {
     return {
-      error: { code: "INVALID_SCHEMA", message: "Invalid command schema." },
+      error: {
+        code: "INVALID_SPECIFICATIONS",
+        message: "Invalid command input specifications.",
+      },
     };
   }
   if (!isFunction(node.execute)) {
@@ -116,36 +120,37 @@ function isValidCommandID(id: unknown): id is GitCommandID {
   }
   return true;
 }
-function isValidInputSchema(
-  inputSchema: unknown,
-  commandID: GitCommandID,
-): inputSchema is InputSchema {
-  if (!isObject(inputSchema)) {
+function isValidInputSpec<ID extends GitCommandID>(
+  inputSpecs: unknown,
+  commandID: ID,
+): inputSpecs is InputSpecsMap[ID] {
+  if (!isArray(inputSpecs)) {
     return false;
   }
-  if (inputSchema !== engineInputSchema[commandID]) {
+  const containsValidEntries = (
+    inputSpecs: unknown[],
+  ): inputSpecs is {
+    field: string;
+    isRequired: boolean;
+    isValid: (arg: unknown) => boolean;
+  }[] =>
+    inputSpecs.every(
+      (entry, i) =>
+        isObject(entry) &&
+        isString(entry.field) &&
+        isBoolean(entry.isRequired) &&
+        isFunction(entry.isValid) &&
+        engineInputSpecsMap[commandID][i].field === entry.field,
+    );
+  if (!containsValidEntries(inputSpecs)) {
     return false;
   }
-  return true;
-}
-
-function isValidUserInput<Id extends GitCommandID>(
-  userInput: unknown,
-  inputSchema: InputSchema[Id],
-) {
-  if (!isObject(userInput)) {
+  const inputFields: string[] = inputSpecs.map((entry) => entry.field);
+  const isValidSpecCoverage = engineInputSpecsMap[commandID].every(
+    ({ field }) => isString(field) && inputFields.includes(field),
+  );
+  if (!isValidSpecCoverage) {
     return false;
-  }
-  const inputEntries = Object.entries(inputSchema);
-  for (const [key, entry] of inputEntries) {
-    // required and exists
-    if (entry.isRequired && !userInput[key]) {
-      return false;
-    }
-    // valid regardless required or not
-    if (!entry.isValid(userInput[key])) {
-      return false;
-    }
   }
   return true;
 }
@@ -174,16 +179,21 @@ export const verify = {
     }
     return {};
   },
-  isValidUserInput(userInput: unknown, inputSchema: InputSchema[GitCommandID]) {
-    const isValid = isValidUserInput(userInput, inputSchema);
-    if (!isValid) {
-      return {
-        error: {
-          code: "INVALID_USER_INPUT",
-          message: `Invalid user input. Expected schema: ${JSON.stringify(inputSchema)} Received input: ${JSON.stringify(userInput)}`,
-        },
-      };
+  isValidUserInput(params: string[], inputSpecs: InputSpecsMap[GitCommandID]) {
+    for (let i = 0; i < inputSpecs.length; i++) {
+      const entry = params[i] ? params[i] : undefined;
+      const inputSpec = inputSpecs[i];
+      const { field, isRequired, isValid } = inputSpec;
+      if (isRequired && !isValid(entry)) {
+        return {
+          error: {
+            code: "INVALID_INPUT",
+            message: `Invalid input for field: ${String(field)}. Received: ${params[i]}.`,
+          },
+        };
+      }
     }
+
     return {};
   },
 };

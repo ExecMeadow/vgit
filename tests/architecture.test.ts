@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { verify as engineVerify } from "../src/engine/validation.js";
 import { verify as uiVerify } from "../src/terminal-ui/validation.js";
 import resolveInputs from "../src/cli/resolveInputs.js";
-import { inputSchema } from "../src/gitCommandTree.js";
+import { inputSpecsMap } from "../src/gitCommandTree.js";
 import terminalUIMap from "../src/terminal-ui/terminalUIMap.js";
 
 test("Architecture(engine): reject duplicate command IDs across domains.", () => {
@@ -13,7 +13,7 @@ test("Architecture(engine): reject duplicate command IDs across domains.", () =>
     id,
     description: "command description",
     usage: "vgit usage",
-    inputSchema: {},
+    inputSpecs: {},
     execute: async () => ({ data: {} }),
   });
   const tree = {
@@ -37,7 +37,7 @@ test("Architecture(engine): reject malformed nested command nodes.", () => {
   const malformedLeaf = {
     type: "command",
     id: "branch-list",
-    inputSchema: {},
+    inputSpecs: {},
     execute: async () => ({ data: {} }),
   };
   const tree = {
@@ -60,7 +60,7 @@ test("Architecture(engine): reject malformed nested command nodes.", () => {
 });
 
 test("Architecture(engine): map CLI positionals using the command input contract.", () => {
-  const result = resolveInputs(inputSchema["branch-create"], [
+  const result = resolveInputs(inputSpecsMap["branch-create"], [
     "feature/accessibility",
   ]);
   assert.deepEqual(result, {
@@ -96,7 +96,7 @@ test("Architecture(UI): branch-list presentation is semantic and identifies the 
 
 test("Architecture(UI): status presentation identifies the status of HEAD, remote, and working directory changes.", () => {
   const output = terminalUIMap["status"].present({
-    headStatus: { kind: "attached", branchName: "main" },
+    headStatus: { kind: "attached", branchName: "main", oid: "12de56q" },
     upToDateStatus: {
       kind: "upToDate",
       branchName: "main",

@@ -1,7 +1,7 @@
 import git from "isomorphic-git";
 import {
   InputOutputContracts as IO,
-  InputSchema,
+  InputSpecificationsMap,
   GitCommandTree,
   GitCommand,
   GitCommandID,
@@ -196,15 +196,19 @@ const status: GitCommand<"status">["execute"] = async (
 };
 
 /* Input Schemas */
-// Map command ID to input schema.
-export const inputSchema: InputSchema = {
-  "branch-list": {},
-  "branch-create": { branchName: { isRequired: true, isValid: isString } },
-  "branch-delete": { branchName: { isRequired: true, isValid: isString } },
-  "tag-list": {},
-  status: {},
+// Map command ID to input specifications.
+export const inputSpecsMap: InputSpecificationsMap = {
+  "branch-list": [],
+  "branch-create": [
+    { field: "branchName", isRequired: true, isValid: isString },
+  ],
+  "branch-delete": [
+    { field: "branchName", isRequired: true, isValid: isString },
+  ],
+  "tag-list": [],
+  status: [],
 };
-export const commandIDs = Object.keys(inputSchema) as GitCommandID[];
+export const commandIDs = Object.keys(inputSpecsMap) as GitCommandID[];
 
 const program = "vgit";
 /* Git Command Tree */
@@ -219,7 +223,7 @@ const gitCommandTree: GitCommandTree = {
       id: "branch-list",
       description: "List git branches",
       usage: `${program} branch list`,
-      inputSchema: inputSchema["branch-list"],
+      inputSpecs: inputSpecsMap["branch-list"],
       execute: branch.list,
     },
     create: {
@@ -227,7 +231,7 @@ const gitCommandTree: GitCommandTree = {
       id: "branch-create",
       description: "Create a branch",
       usage: `${program} branch create <branch-name>`,
-      inputSchema: inputSchema["branch-create"],
+      inputSpecs: inputSpecsMap["branch-create"],
       execute: branch.create,
     },
     delete: {
@@ -235,7 +239,7 @@ const gitCommandTree: GitCommandTree = {
       id: "branch-delete",
       description: "Delete a branch",
       usage: `${program} branch delete <branch-name>`,
-      inputSchema: inputSchema["branch-delete"],
+      inputSpecs: inputSpecsMap["branch-delete"],
       execute: branch.delete,
     },
     //switch: { leaf },
@@ -251,7 +255,7 @@ const gitCommandTree: GitCommandTree = {
       id: "tag-list",
       description: "List git tags",
       usage: `${program} tag list`,
-      inputSchema: inputSchema["tag-list"],
+      inputSpecs: inputSpecsMap["tag-list"],
       execute: tag.list,
     },
     //  create: { annotated: {}, lightweight: {} },
@@ -264,7 +268,7 @@ const gitCommandTree: GitCommandTree = {
     description:
       "Display head status, up to date status, and working tree status",
     usage: "vgit status",
-    inputSchema: inputSchema["status"],
+    inputSpecs: inputSpecsMap["status"],
     execute: status,
   },
   /*

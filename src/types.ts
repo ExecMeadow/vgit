@@ -9,7 +9,7 @@ type GitCommand<ID extends GitCommandID> = {
   id: ID;
   description: string;
   usage: string;
-  inputSchema: InputSchema[ID];
+  inputSpecs: InputSpecificationsMap[ID];
   execute(
     commandInput: InputOutputContracts[ID]["input"],
     context: EnvironmentContext,
@@ -40,7 +40,7 @@ type InputOutputContracts = {
     input: { [k in string]: never };
     output: {
       headStatus:
-        | { kind: "attached"; branchName: string }
+        | { kind: "attached"; branchName: string; oid: string }
         | { kind: "detached"; oid: string }
         | { kind: "unborn"; branchName: string };
       upToDateStatus?: { kind: "upToDate"; branchName: string; remote: string };
@@ -52,13 +52,13 @@ type InputOutputContracts = {
     };
   };
 };
-type InputSchema = {
-  [ID in GitCommandID]: {
-    [K in keyof InputOutputContracts[ID]["input"]]: {
-      isRequired: boolean;
-      isValid: (value: unknown) => boolean;
-    };
-  };
+type InputSpecificationsMap = {
+  [ID in GitCommandID]: InputSpecification<ID>[];
+};
+type InputSpecification<ID extends GitCommandID> = {
+  field: keyof InputOutputContracts[ID]["input"];
+  isRequired: boolean;
+  isValid: (value: unknown) => boolean;
 };
 type EnvironmentContext = {
   dir: string;
@@ -94,7 +94,7 @@ export {
   TerminalOutput,
   EnvironmentContext,
   InputOutputContracts,
-  InputSchema,
+  InputSpecificationsMap,
   Error,
   StatusMatrix,
 };
