@@ -19,25 +19,34 @@ function isGitInstalled() {
 const skip = !isGitInstalled()
   ? "Native Git is unavailable. Make sure to install git."
   : false;
-const git = (repo: string, ...args: string[]) => {
+const git = (cwd: string, ...args: string[]) => {
   return execFileSync("git", args, {
-    cwd: repo,
+    cwd,
     encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
   }).trim();
 };
-function initializeRepository(repo: string) {
-  git(repo, "init", "-b", "main");
+function initializeRepository(cwd: string, repo: string) {
+  git(cwd, "init", "-b", "main", repo);
+}
+function configureUser(repo: string) {
   git(repo, "config", "user.name", "Test User");
   git(repo, "config", "user.email", "test@example.com");
 }
-function initialCommit(repo: string) {
+function initializeBareRepository(cwd: string, repo: string) {
+  git(cwd, "init", "--bare", repo);
+}
+function createInitialCommit(repo: string) {
   git(repo, "commit", "--allow-empty", "-m", "Initial commit");
 }
+function pushCommits(repo: string) {
+  git(repo, "push", "-u", "remoteAlias", "main");
+}
 function detachHead(repo: string) {
-  git(repo, "switch", "--quiet", "--detach", "HEAD");
+  git(repo, "switch", "--detach", "HEAD");
 }
 function switchToMain(repo: string) {
-  git(repo, "switch", "--quiet", "main");
+  git(repo, "switch", "main");
 }
 function writeToFile(repo: string, fileName: string, content: string) {
   return fs.writeFileSync(path.resolve(repo, fileName), content, "utf8");
@@ -47,6 +56,9 @@ function stageFile(repo: string, fileName: string) {
 }
 function commit(repo: string) {
   git(repo, "commit", "-m", "Commit Message");
+}
+function addRemote(repo: string, remote: string) {
+  git(repo, "remote", "add", "remoteAlias", remote);
 }
 function vgit(repo: string, ...args: string[]) {
   const cli = fileURLToPath(new URL("../dist/cli.js", import.meta.url));
@@ -63,11 +75,12 @@ test(
   () => {
     const tempRepo = fs.mkdtempSync(path.join(os.tmpdir(), "vgit-test-"));
     try {
-      initializeRepository(tempRepo);
+      initializeRepository(tempRepo, tempRepo);
+      configureUser(tempRepo);
       const initialList = vgit(tempRepo, "branch", "list");
       assert.strictEqual(initialList, "Branches:\n0 branches found.");
 
-      initialCommit(tempRepo);
+      createInitialCommit(tempRepo);
       const list = vgit(tempRepo, "branch", "list");
       assert.strictEqual(
         list,
@@ -103,14 +116,15 @@ test(
   () => {
     const tempRepo = fs.mkdtempSync(path.join(os.tmpdir(), "vgit-test-"));
     try {
-      initializeRepository(tempRepo);
+      initializeRepository(tempRepo, tempRepo);
+      configureUser(tempRepo);
       const repoStatus = vgit(tempRepo, "status");
       assert.strictEqual(
         repoStatus,
         "Make a commit to create your first branch: 'main'.\n\nNo changes to commit.",
       );
 
-      initialCommit(tempRepo);
+      createInitialCommit(tempRepo);
       const statusAfterCommit = vgit(tempRepo, "status");
       assert.strictEqual(
         statusAfterCommit,
@@ -142,6 +156,34 @@ test(
       );
     } finally {
       fs.rmSync(tempRepo, { recursive: true, force: true });
+    }
+  },
+);
+
+// Test.
+test(
+  "Integration(status): run status when there is a remote.",
+  { skip },
+  () => {
+    const tempDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "vgit-test-"));
+    const remote = path.join(tempDirectory, "temp-remote");
+    const local = path.join(tempDirectory, "temp-local");
+
+    try {
+      initializeBareRepository(tempDirectory, remote);
+      initializeRepository(tempDirectory, local);
+      configureUser(local);
+      addRemote(local, remote);
+      createInitialCommit(local);
+      pushCommits(local);
+
+      const repoStatus = vgit(local, "status");
+      assert.strictEqual(
+        repoStatus,
+        "You are on branch 'main'.\nBranch 'main' is up to date with 'remoteAlias/main'.\n\nNo changes to commit.",
+      );
+    } finally {
+      fs.rmSync(tempDirectory, { recursive: true, force: true });
     }
   },
 );
