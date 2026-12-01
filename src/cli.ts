@@ -8,7 +8,7 @@ const { version } = require("../package.json") as { version: string };
 import { Error } from "./types.js";
 import respondToHelp from "./cli/respondToHelp.js";
 import resolveInputs from "./cli/resolveInputs.js";
-import resolvePositionals from "./engine/resolvePositionals.js";
+import getNodeAndParams from "./engine/getNodeAndParams.js";
 import execute from "./engine/execute.js";
 import renderGitData, {
   renderDomain,
@@ -16,12 +16,12 @@ import renderGitData, {
   renderAvailableCommands,
   renderNewLine,
 } from "./terminal-ui/render.js";
-import discoverCommands from "./engine/discoverCommands.js";
+import { discoverCommands } from "./engine/discover.js";
 import fs from "node:fs";
 
 import { verify as engineVerify } from "./engine/validation.js";
 import { verify as uiVerify } from "./terminal-ui/validation.js";
-import gitCommandTree from "./gitCommandTree.js";
+import gitCommandTree from "./engine/gitCommandTree.js";
 import terminalUIMap from "./terminal-ui/terminalUIMap.js";
 
 // Validate git command tree.
@@ -85,11 +85,7 @@ if (flagValues.help || positionals.length === 0) {
 
 // CORE LOGIC
 const context = { dir: process.cwd(), fs };
-const {
-  error: positionalsError,
-  node,
-  params,
-} = resolvePositionals(positionals);
+const { error: positionalsError, node, params } = getNodeAndParams(positionals);
 if (positionalsError) {
   console.error("Error: " + positionalsError.message);
   process.exit(1);

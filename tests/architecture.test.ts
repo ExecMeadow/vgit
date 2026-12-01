@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { verify as engineVerify } from "../src/engine/validation.js";
 import { verify as uiVerify } from "../src/terminal-ui/validation.js";
 import resolveInputs from "../src/cli/resolveInputs.js";
-import { inputSpecsMap } from "../src/gitCommandTree.js";
+import { inputSpecsMap } from "../src/engine/gitCommandTree.js";
 import terminalUIMap from "../src/terminal-ui/terminalUIMap.js";
 
 test("Architecture(engine): reject duplicate command IDs across domains.", () => {

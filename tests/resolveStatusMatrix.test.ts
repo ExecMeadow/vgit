@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-//import { StatusMatrix } from "../src/types.js";
 import resolveStatusMatrix from "../src/engine/resolveStatusMatrix.js";
 
 type Status = [string, number, number, number];

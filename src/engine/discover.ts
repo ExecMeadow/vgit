@@ -1,13 +1,14 @@
+// discover.ts
 import { GitCommandTree } from "../types.js";
 
-export default function discoverCommands(
+// Discover Commands.
+export function discoverCommands(
   node: GitCommandTree,
   path: string[] = [],
 ): string[] {
   const commands = recurseCommandTree(node, path);
   return commands;
 }
-
 function recurseCommandTree(
   tree: GitCommandTree,
   path: string[] = [],
@@ -29,4 +30,12 @@ function recurseCommandTree(
       return recurseCommandTree(nextNode, currentPath);
     }
   });
+}
+
+// Discover Domains.
+export function discoverDomains(node: GitCommandTree): string[] {
+  const domains = Object.keys(node).filter(
+    (domain) => domain !== "type" && domain !== "description",
+  );
+  return domains;
 }

@@ -12,7 +12,7 @@ const {
   isFunction,
 } = utils;
 
-import { commandIDs } from "../gitCommandTree.js";
+import commandIDs from "../commandIDs.js";
 
 // UI Validation
 export const uiValidation = {

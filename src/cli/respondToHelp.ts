@@ -1,4 +1,4 @@
-import resolvePositionals from "../engine/resolvePositionals.js";
+import getNodeAndParams from "../engine/getNodeAndParams.js";
 import {
   renderCommandUsage,
   renderDescription,
@@ -8,15 +8,14 @@ import {
   renderNewLine,
   renderDomain,
 } from "../terminal-ui/render.js";
-import discoverCommands from "../engine/discoverCommands.js";
-import discoverDomains from "../engine/discoverDomains.js";
+import { discoverCommands, discoverDomains } from "../engine/discover.js";
 import { Error } from "../types.js";
 
 // respond to --help and help
 export default function respondToHelp(positionals: string[]): {
   error?: Error;
 } {
-  const { error: positionalsError, node } = resolvePositionals(positionals);
+  const { error: positionalsError, node } = getNodeAndParams(positionals);
   if (positionalsError) {
     return { error: positionalsError };
   }

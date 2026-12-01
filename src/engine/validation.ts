@@ -21,7 +21,7 @@ const {
   areEquivalentStringArrays,
 } = utils;
 
-import { inputSpecsMap as engineInputSpecsMap } from "../gitCommandTree.js";
+import { inputSpecsMap as engineInputSpecsMap } from "./gitCommandTree.js";
 const engineCommandIDs = Object.keys(engineInputSpecsMap);
 
 // Engine validation.

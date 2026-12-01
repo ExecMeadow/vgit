@@ -1,7 +1,7 @@
 import { GitCommandTree, GitCommand, GitCommandID, Error } from "../types.js";
-import commandTree from "../gitCommandTree.js";
+import commandTree from "./gitCommandTree.js";
 
-export default function resolvePositionals(positionals: string[]):
+export default function getNodeAndParams(positionals: string[]):
   | { error: Error; node?: never; params?: never }
   | {
       node: GitCommandTree | GitCommand<GitCommandID>;
@@ -13,7 +13,6 @@ export default function resolvePositionals(positionals: string[]):
   for (let i = 0; i < positionals.length; i++) {
     const nextNode = currentNode[positionals[i]];
     if (!nextNode) {
-      // Return error.
       const error = getError({
         positionals,
         code: "ARGS_ERROR",
