@@ -9,6 +9,7 @@ export const utils = {
   isArrayOfObjects,
   isBoolean,
   isFunction,
+  areEquivalentStringArrays,
 };
 // Object validation
 function isObject(obj: unknown): obj is Record<string, unknown> {
@@ -35,6 +36,25 @@ function isArrayOfStrings(arr: unknown[]): arr is string[] {
 }
 function isArrayOfObjects(arr: unknown[]): arr is Record<string, unknown>[] {
   return arr.every((element) => isObject(element));
+}
+function areEquivalentStringArrays(arrA: string[], arrB: string[]) {
+  if (arrA.length !== arrB.length) {
+    return false;
+  }
+  const counts = new Map();
+  for (const element of arrA) {
+    // increment count
+    const count = counts.get(element) ?? 0;
+    counts.set(element, count + 1);
+  }
+  for (const element of arrB) {
+    const count = counts.get(element) ?? 0;
+    if (!count || count === 0) {
+      return false;
+    }
+    counts.set(element, count - 1);
+  }
+  return true;
 }
 
 // Boolean validation

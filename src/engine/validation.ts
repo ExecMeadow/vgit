@@ -18,10 +18,11 @@ const {
   //isArrayOfObjects,
   isFunction,
   isBoolean,
+  areEquivalentStringArrays,
 } = utils;
 
 import { inputSpecsMap as engineInputSpecsMap } from "../gitCommandTree.js";
-const commandIDs = Object.keys(engineInputSpecsMap);
+const engineCommandIDs = Object.keys(engineInputSpecsMap);
 
 // Engine validation.
 export const treeValidation = {
@@ -115,7 +116,7 @@ function isValidCommandID(id: unknown): id is GitCommandID {
   if (!isString(id)) {
     return false;
   }
-  if (!commandIDs.includes(id)) {
+  if (!engineCommandIDs.includes(id)) {
     return false;
   }
   return true;
@@ -173,9 +174,17 @@ export const verify = {
         },
       };
     }
-    const { error: treeError } = recurseCommandTree(tree);
+    const { error: treeError, commandIDs } = recurseCommandTree(tree);
     if (treeError) {
       return { error: treeError };
+    }
+    if (!areEquivalentStringArrays(engineCommandIDs, commandIDs)) {
+      return {
+        error: {
+          code: "INVALID_COVERAGE",
+          message: "Git command tree coverage is insufficient.",
+        },
+      };
     }
     return {};
   },
@@ -202,7 +211,9 @@ export const verify = {
 function recurseCommandTree(
   tree: GitCommandTree,
   commandIDs: string[] = [],
-): { error?: Error } {
+):
+  | { error: Error; commandIDs?: never }
+  | { commandIDs: string[]; error?: never } {
   // Traverse command tree.
   const nextNodesArray = Object.values(tree);
   for (const node of nextNodesArray) {
@@ -238,5 +249,5 @@ function recurseCommandTree(
       error: { code: "INVALID_ID", message: "Command IDs are not unique." },
     };
   }
-  return {};
+  return { commandIDs };
 }
