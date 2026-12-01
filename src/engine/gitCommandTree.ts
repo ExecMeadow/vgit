@@ -27,11 +27,11 @@ const gitCommandTree: GitCommandTree = {
   description: "Root of git command tree",
   branch: {
     type: "domain",
-    description: "Manage branches",
+    description: "manage branches",
     list: {
       type: "command",
       id: "branch-list",
-      description: "List git branches",
+      description: "list git branches",
       usage: `${program} branch list`,
       inputSpecs: inputSpecsMap["branch-list"],
       execute: branch.list,
@@ -39,7 +39,7 @@ const gitCommandTree: GitCommandTree = {
     create: {
       type: "command",
       id: "branch-create",
-      description: "Create a branch",
+      description: "create a branch",
       usage: `${program} branch create <branch-name>`,
       inputSpecs: inputSpecsMap["branch-create"],
       execute: branch.create,
@@ -47,7 +47,7 @@ const gitCommandTree: GitCommandTree = {
     delete: {
       type: "command",
       id: "branch-delete",
-      description: "Delete a branch",
+      description: "delete a branch",
       usage: `${program} branch delete <branch-name>`,
       inputSpecs: inputSpecsMap["branch-delete"],
       execute: branch.delete,
@@ -63,7 +63,7 @@ const gitCommandTree: GitCommandTree = {
     list: {
       type: "command",
       id: "tag-list",
-      description: "List git tags",
+      description: "list git tags",
       usage: `${program} tag list`,
       inputSpecs: inputSpecsMap["tag-list"],
       execute: tag.list,
@@ -76,7 +76,7 @@ const gitCommandTree: GitCommandTree = {
     type: "command",
     id: "status",
     description:
-      "Display head status, up to date status, and working tree status",
+      "display head status, up to date status, and working tree status",
     usage: "vgit status",
     inputSpecs: inputSpecsMap["status"],
     execute: status,

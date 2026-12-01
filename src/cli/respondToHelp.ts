@@ -28,7 +28,9 @@ export default function respondToHelp(positionals: string[]): {
     case "root": {
       renderProgramUsage();
       renderNewLine();
-      const domains = discoverDomains(node);
+      const { domains, commands } = discoverDomains(node);
+      renderAvailableCommands(commands);
+      renderNewLine();
       renderAvailableDomains(domains);
       break;
     }

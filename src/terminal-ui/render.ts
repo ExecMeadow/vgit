@@ -77,7 +77,7 @@ export function renderProgramUsage() {
     {
       type: "label-value",
       label: "Usage",
-      value: "vgit <domain> [action] [--help]",
+      value: "vgit [ --help | <command> [--help] | <domain> [--help] ]",
     },
   ]);
 }
