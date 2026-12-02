@@ -1,5 +1,5 @@
 import { GitCommandID } from "./types.js";
-import { inputSpecsMap } from "./engine/gitCommandTree.js";
+import inputSpecsRegistry from "./engine/inputSpecsRegistry.js";
 
-const commandIDs = Object.keys(inputSpecsMap) as GitCommandID[];
+const commandIDs = Object.keys(inputSpecsRegistry) as GitCommandID[];
 export default commandIDs;

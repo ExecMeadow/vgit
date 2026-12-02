@@ -7,8 +7,8 @@ const { version } = require("../package.json") as { version: string };
 
 import { Error } from "./types.js";
 import respondToHelp from "./cli/respondToHelp.js";
-import resolveInputs from "./cli/resolveInputs.js";
-import getNodeAndParams from "./engine/getNodeAndParams.js";
+import getUserInput from "./cli/getUserInput.js";
+import getNodeAndParams from "./cli/getNodeAndParams.js";
 import execute from "./engine/execute.js";
 import renderGitData, {
   renderDomain,
@@ -16,12 +16,12 @@ import renderGitData, {
   renderAvailableCommands,
   renderNewLine,
 } from "./terminal-ui/render.js";
-import { discoverCommands } from "./engine/discover.js";
+import { discoverCommands } from "./cli/discover.js";
 import fs from "node:fs";
 
-import { verify as engineVerify } from "./engine/validation.js";
+import { verify as engineVerify } from "./cli/validation.js";
 import { verify as uiVerify } from "./terminal-ui/validation.js";
-import gitCommandTree from "./engine/gitCommandTree.js";
+import gitCommandTree from "./cli/commandTree.js";
 import terminalUIMap from "./terminal-ui/terminalUIMap.js";
 
 // Validate git command tree.
@@ -103,7 +103,7 @@ if (positionalsError) {
       break;
     }
     case "command": {
-      const { error: inputError, userInput } = resolveInputs<typeof node.id>(
+      const { error: inputError, userInput } = getUserInput<typeof node.id>(
         node.inputSpecs,
         params,
       );

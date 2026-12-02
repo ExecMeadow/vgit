@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { verify as engineVerify } from "../src/engine/validation.js";
+import { verify as cliVerify } from "../src/cli/validation.js";
 import { verify as uiVerify } from "../src/terminal-ui/validation.js";
-import resolveInputs from "../src/cli/resolveInputs.js";
-import { inputSpecsMap } from "../src/engine/gitCommandTree.js";
+import getUserInput from "../src/cli/getUserInput.js";
+import inputSpecsRegistry from "../src/engine/inputSpecsRegistry.js";
 import terminalUIMap from "../src/terminal-ui/terminalUIMap.js";
 
 test("Architecture(engine): reject duplicate command IDs across domains.", () => {
@@ -30,7 +30,7 @@ test("Architecture(engine): reject duplicate command IDs across domains.", () =>
       list: malformedLeaf("duplicate-command-id"),
     },
   };
-  assert.equal(engineVerify.isValidCommandTree(tree).error?.code, "INVALID_ID");
+  assert.equal(cliVerify.isValidCommandTree(tree).error?.code, "INVALID_ID");
 });
 
 test("Architecture(engine): reject malformed nested command nodes.", () => {
@@ -54,13 +54,13 @@ test("Architecture(engine): reject malformed nested command nodes.", () => {
     },
   };
   assert.equal(
-    engineVerify.isValidCommandTree(tree).error?.code,
+    cliVerify.isValidCommandTree(tree).error?.code,
     "INVALID_COMMAND",
   );
 });
 
 test("Architecture(engine): map CLI positionals using the command input contract.", () => {
-  const result = resolveInputs(inputSpecsMap["branch-create"], [
+  const result = getUserInput(inputSpecsRegistry["branch-create"], [
     "feature/accessibility",
   ]);
   assert.deepEqual(result, {

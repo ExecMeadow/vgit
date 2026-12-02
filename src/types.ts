@@ -9,7 +9,7 @@ type GitCommand<ID extends GitCommandID> = {
   id: ID;
   description: string;
   usage: string;
-  inputSpecs: InputSpecificationsMap[ID];
+  inputSpecs: InputSpecificationsRegistry[ID];
   execute(
     commandInput: InputOutputContracts[ID]["input"],
     context: EnvironmentContext,
@@ -52,7 +52,7 @@ type InputOutputContracts = {
     };
   };
 };
-type InputSpecificationsMap = {
+type InputSpecificationsRegistry = {
   [ID in GitCommandID]: InputSpecification<ID>[];
 };
 type InputSpecification<ID extends GitCommandID> = {
@@ -94,7 +94,7 @@ export {
   TerminalOutput,
   EnvironmentContext,
   InputOutputContracts,
-  InputSpecificationsMap,
+  InputSpecificationsRegistry,
   Error,
   StatusMatrix,
 };

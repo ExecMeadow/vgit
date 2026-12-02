@@ -4,7 +4,7 @@ import {
   GitCommandTree,
   GitCommand,
   GitCommandID,
-  InputSpecificationsMap as InputSpecsMap,
+  InputSpecificationsRegistry as InputSpecsMap,
 } from "../types.js";
 
 import { utils } from "../validation.js";
@@ -21,8 +21,8 @@ const {
   areEquivalentStringArrays,
 } = utils;
 
-import { inputSpecsMap as engineInputSpecsMap } from "./gitCommandTree.js";
-const engineCommandIDs = Object.keys(engineInputSpecsMap);
+import cliInputSpecsRegistry from "../engine/inputSpecsRegistry.js";
+const engineCommandIDs = Object.keys(cliInputSpecsRegistry);
 
 // Engine validation.
 export const treeValidation = {
@@ -97,7 +97,7 @@ function isValidCommandNode(node: unknown): { error?: Error } {
       error: { code: "INVALID_USAGE", message: "Invalid command usage." },
     };
   }
-  if (!isValidInputSpec(node.inputSpecs, node.id)) {
+  if (!areValidInputSpecifications(node.inputSpecs, node.id)) {
     return {
       error: {
         code: "INVALID_SPECIFICATIONS",
@@ -121,7 +121,7 @@ function isValidCommandID(id: unknown): id is GitCommandID {
   }
   return true;
 }
-function isValidInputSpec<ID extends GitCommandID>(
+function areValidInputSpecifications<ID extends GitCommandID>(
   inputSpecs: unknown,
   commandID: ID,
 ): inputSpecs is InputSpecsMap[ID] {
@@ -141,13 +141,13 @@ function isValidInputSpec<ID extends GitCommandID>(
         isString(entry.field) &&
         isBoolean(entry.isRequired) &&
         isFunction(entry.isValid) &&
-        engineInputSpecsMap[commandID][i].field === entry.field,
+        cliInputSpecsRegistry[commandID][i].field === entry.field,
     );
   if (!containsValidEntries(inputSpecs)) {
     return false;
   }
   const inputFields: string[] = inputSpecs.map((entry) => entry.field);
-  const isValidSpecCoverage = engineInputSpecsMap[commandID].every(
+  const isValidSpecCoverage = cliInputSpecsRegistry[commandID].every(
     ({ field }) => isString(field) && inputFields.includes(field),
   );
   if (!isValidSpecCoverage) {
@@ -189,6 +189,14 @@ export const verify = {
     return {};
   },
   isValidUserInput(params: string[], inputSpecs: InputSpecsMap[GitCommandID]) {
+    if (params.length > inputSpecs.length) {
+      return {
+        error: {
+          code: "INVALID_INPUT",
+          message: `User input cannot exceed ${inputSpecs.length} argument${inputSpecs.length === 1 ? "" : "s"}.`,
+        },
+      };
+    }
     for (let i = 0; i < inputSpecs.length; i++) {
       const entry = params[i] ? params[i] : undefined;
       const inputSpec = inputSpecs[i];

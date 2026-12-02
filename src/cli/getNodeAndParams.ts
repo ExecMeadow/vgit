@@ -1,5 +1,5 @@
 import { GitCommandTree, GitCommand, GitCommandID, Error } from "../types.js";
-import commandTree from "./gitCommandTree.js";
+import commandTree from "./commandTree.js";
 
 export default function getNodeAndParams(positionals: string[]):
   | { error: Error; node?: never; params?: never }

@@ -1,4 +1,4 @@
-import getNodeAndParams from "../engine/getNodeAndParams.js";
+import getNodeAndParams from "./getNodeAndParams.js";
 import {
   renderCommandUsage,
   renderDescription,
@@ -8,7 +8,7 @@ import {
   renderNewLine,
   renderDomain,
 } from "../terminal-ui/render.js";
-import { discoverCommands, discoverDomains } from "../engine/discover.js";
+import { discoverCommands, discoverDomains } from "./discover.js";
 import { Error } from "../types.js";
 
 // respond to --help and help

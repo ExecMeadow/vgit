@@ -1,19 +1,19 @@
 import {
   GitCommandID,
   InputOutputContracts as IO,
-  InputSpecificationsMap as InputSpecsMap,
+  InputSpecificationsRegistry as InputSpecsRegistry,
   Error,
 } from "../types.js";
 
-import { verify as engineVerify } from "../engine/validation.js";
+import { verify as cliVerify } from "./validation.js";
 
-export default function resolveInputs<ID extends GitCommandID>(
-  inputSpecs: InputSpecsMap[ID],
+export default function getUserInput<ID extends GitCommandID>(
+  inputSpecs: InputSpecsRegistry[ID],
   params: string[],
 ):
   | { userInput: IO[ID]["input"]; error?: never }
   | { error: Error; userInput?: never } {
-  const { error: userInputError } = engineVerify.isValidUserInput(
+  const { error: userInputError } = cliVerify.isValidUserInput(
     params,
     inputSpecs,
   );
