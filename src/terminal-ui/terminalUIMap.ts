@@ -53,6 +53,17 @@ const terminalUIMap: TerminalUIMap = {
       ];
     },
   },
+  "branch-switch": {
+    present: (commandOutput: IO["branch-switch"]["output"]) => {
+      const { switchedToBranchName } = commandOutput;
+      return [
+        {
+          type: "text",
+          value: `Switched to branch '${switchedToBranchName}'.`,
+        },
+      ];
+    },
+  },
   "tag-list": {
     present: (commandOutput: IO["tag-list"]["output"]) => {
       const { tagList } = commandOutput;

@@ -88,6 +88,32 @@ const gitCommandRegistry: { [ID in GitCommandID]: GitCommand<ID>["execute"] } =
         return { error: { code: "FAILED_EXECUTION", message: `${err}` } };
       }
     },
+    "branch-switch": async (
+      commandInput: IO["branch-switch"]["input"],
+      context: EnvContext,
+    ) => {
+      const { fs, dir } = context;
+      const { branchName: givenBranchName } = commandInput;
+      try {
+        const branchList = await git.listBranches({ fs, dir });
+        // if branch exists, switch to it.
+        if (branchList.includes(givenBranchName)) {
+          await git.checkout({ fs, dir, ref: givenBranchName });
+          return {
+            data: { switchedToBranchName: givenBranchName },
+          };
+        } else {
+          return {
+            error: {
+              code: "FAILED_EXECUTION",
+              message: `Branch '${givenBranchName}' does not exist.`,
+            },
+          };
+        }
+      } catch (err: unknown) {
+        return { error: { code: "FAILED_EXECUTION", message: `${err}` } };
+      }
+    },
     /* Tag */
     "tag-list": async (commandInput, context) => {
       const { fs, dir } = context;

@@ -12,6 +12,9 @@ const inputSpecsRegistry: InputSpecificationsRegistry = {
   "branch-delete": [
     { field: "branchName", isRequired: true, isValid: isString },
   ],
+  "branch-switch": [
+    { field: "branchName", isRequired: true, isValid: isString },
+  ],
   "tag-list": [],
   status: [],
 };

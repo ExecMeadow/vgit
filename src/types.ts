@@ -32,6 +32,10 @@ type InputOutputContracts = {
     input: { branchName: string };
     output: { deletedBranchName: string; oid: string };
   };
+  "branch-switch": {
+    input: { branchName: string };
+    output: { switchedToBranchName: string };
+  };
   "tag-list": {
     input: { [k in string]: never };
     output: { tagList: string[] };
