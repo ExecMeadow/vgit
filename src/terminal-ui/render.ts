@@ -6,15 +6,16 @@ import {
 } from "../types.js";
 import { getTerminalUI } from "./terminalUIMap.js";
 
-export default function renderGitData<ID extends GitCommandID>(
+export default function renderCommandResponse<ID extends GitCommandID>(
   id: ID,
   commandOutput: IO[ID]["output"],
 ) {
   const { error: outputError, ui: outputs } = getTerminalUI(id, commandOutput);
   if (outputError) {
-    return outputError;
+    return { error: outputError };
   }
   renderOutputs(outputs);
+  return {};
 }
 
 export function renderAvailableDomains(domainList: string[]) {
@@ -63,12 +64,18 @@ export function renderNewLine() {
 }
 
 export function renderDomain(domain: string) {
-  renderOutputs([{ type: "label-value", label: "Domain", value: domain }]);
+  renderOutputs([
+    { type: "label-value", label: "Domain", value: `'${domain}'` },
+  ]);
+}
+
+export function renderGroup(group: string) {
+  renderOutputs([{ type: "label-value", label: "Group", value: `'${group}'` }]);
 }
 
 export function renderDescription(description: string) {
   renderOutputs([
-    { type: "label-value", label: "Description", value: description },
+    { type: "label-value", label: "Description", value: `${description}.` },
   ]);
 }
 

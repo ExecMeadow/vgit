@@ -10,13 +10,7 @@ import respondToHelp from "./cli/respondToHelp.js";
 import getUserInput from "./cli/getUserInput.js";
 import getNodeAndParams from "./cli/getNodeAndParams.js";
 import execute from "./engine/execute.js";
-import renderGitData, {
-  renderDomain,
-  renderDescription,
-  renderAvailableCommands,
-  renderNewLine,
-} from "./terminal-ui/render.js";
-import { discoverCommands } from "./cli/discover.js";
+import renderCommandResponse from "./terminal-ui/render.js";
 import fs from "node:fs";
 
 import { verify as engineVerify } from "./cli/validation.js";
@@ -24,17 +18,20 @@ import { verify as uiVerify } from "./terminal-ui/validation.js";
 import gitCommandTree from "./cli/commandTree.js";
 import terminalUIMap from "./terminal-ui/terminalUIMap.js";
 
+function handleError(error: Error, message?: string) {
+  console.error(`Error: ${message}` + error.message);
+  process.exit(1);
+}
+
 // Validate git command tree.
 const { error: treeError } = engineVerify.isValidCommandTree(gitCommandTree);
 if (treeError) {
-  console.error("Error: invalid git command tree. " + treeError.message);
-  process.exit(1);
+  handleError(treeError, "invalid git command tree. ");
 }
 // validate terminal UI map.
 const { error: uiError } = uiVerify.isValidTerminalUIMap(terminalUIMap);
 if (uiError) {
-  console.error("Error: invalid terminal UI map. " + uiError.message);
-  process.exit(1);
+  handleError(uiError, "invalid terminal UI map. ");
 }
 
 // Start CLI.
@@ -53,33 +50,33 @@ const hasOnlyOneArg = args.length === 1;
 // respond to --version
 if (flagValues.version) {
   if (!hasOnlyOneArg) {
-    console.error("error: --version must be used by itself.");
-    process.exit(1);
+    const cliError = {
+      code: "CLI_ERROR",
+      message: "--version must be used by itself.",
+    };
+    handleError(cliError);
   }
   console.log(`@execmeadow/vgit ${version}`);
   process.exit(0);
 }
 
 // respond to --help and help
-function respondToHelpError(error?: Error) {
-  if (error) {
-    console.error("Error: " + error.message);
-    process.exit(1);
+if (
+  flagValues.help ||
+  positionals.length === 0 ||
+  positionals[0] === "help" ||
+  positionals[positionals.length - 1] === "help"
+) {
+  const trimmedPositionals =
+    positionals[0] === "help"
+      ? positionals.slice(1)
+      : positionals[positionals.length - 1] === "help"
+        ? positionals.slice(0, positionals.length - 1)
+        : positionals;
+  const { error: helpError } = respondToHelp(trimmedPositionals);
+  if (helpError) {
+    handleError(helpError);
   }
-}
-if (flagValues.help || positionals.length === 0) {
-  const { error: helpError } = respondToHelp(positionals);
-  respondToHelpError(helpError);
-  process.exit(0);
-} else if (positionals[0] === "help") {
-  const { error: helpError } = respondToHelp(positionals.slice(1));
-  respondToHelpError(helpError);
-  process.exit(0);
-} else if (positionals[positionals.length - 1] === "help") {
-  const { error: helpError } = respondToHelp(
-    positionals.slice(0, positionals.length - 1),
-  );
-  respondToHelpError(helpError);
   process.exit(0);
 }
 
@@ -87,19 +84,18 @@ if (flagValues.help || positionals.length === 0) {
 const context = { dir: process.cwd(), fs };
 const { error: positionalsError, node, params } = getNodeAndParams(positionals);
 if (positionalsError) {
-  console.error("Error: " + positionalsError.message);
-  process.exit(1);
+  handleError(positionalsError);
 } else {
   switch (node.type) {
     case "domain":
     case "group": {
       // Handle incomplete command.
-      const commands = discoverCommands(node, [positionals.join(" ")]);
-      renderDomain(positionals[0]);
-      renderDescription(node.description);
-      renderNewLine();
-      renderAvailableCommands(commands);
-      process.exit(1);
+      const { error: helpError } = respondToHelp(positionals);
+      if (helpError) {
+        handleError(helpError);
+      } else {
+        process.exit(0);
+      }
       break;
     }
     case "command": {
@@ -108,8 +104,8 @@ if (positionalsError) {
         params,
       );
       if (inputError) {
-        console.error("Error: " + inputError.message);
-        process.exit(1);
+        handleError(inputError);
+        break;
       }
       // Execute command.
       const {
@@ -118,14 +114,13 @@ if (positionalsError) {
         commandId,
       } = await execute(node, userInput, context);
       if (executionError) {
-        console.error("Error: " + executionError.message);
-        process.exit(1);
+        handleError(executionError);
+        break;
       }
-      // Render command data.
-      const renderError = renderGitData(commandId, data);
+      // Render command response.
+      const { error: renderError } = renderCommandResponse(commandId, data);
       if (renderError) {
-        console.error("Error: " + renderError.message);
-        process.exit(1);
+        handleError(renderError);
       }
       process.exit(0);
     }

@@ -7,6 +7,7 @@ import {
   renderAvailableDomains,
   renderNewLine,
   renderDomain,
+  renderGroup,
 } from "../terminal-ui/render.js";
 import { discoverCommands, discoverDomains } from "./discover.js";
 import { Error } from "../types.js";
@@ -36,10 +37,15 @@ export default function respondToHelp(positionals: string[]): {
     }
     case "group":
     case "domain": {
-      renderDomain(positionals[0]);
+      const nodeName = positionals.join(" ");
+      if (node.type === "group") {
+        renderGroup(nodeName);
+      } else {
+        renderDomain(nodeName);
+      }
       renderDescription(node.description);
       renderNewLine();
-      const commands = discoverCommands(node, [positionals[0]]);
+      const commands = discoverCommands(node, [nodeName]);
       renderAvailableCommands(commands);
       break;
     }

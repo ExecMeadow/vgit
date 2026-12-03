@@ -48,7 +48,7 @@ const gitCommandTree: GitCommandTree = {
   },
   tag: {
     type: "domain",
-    description: "Manage tags",
+    description: "manage tags",
     list: {
       type: "command",
       id: "tag-list",

@@ -1,6 +1,6 @@
 # vgit
 
-`vgit` is an accessible Git interface prototype. 
+`vgit` is an accessible Git interface prototype.
 
 The command engine for `vgit` is frontend-neutral. The terminal CLI today and future graphical UI both consume the same command contracts and results.
 
@@ -18,6 +18,7 @@ The terminal output does not rely on color alone.
 ## Available Commands
 
 Currently, there are 8 available commands:
+
 - status
 - branch list
 - branch create <branch-name>
@@ -34,10 +35,11 @@ To discover commands, simply run the program without any arguments.
 Note: the program is still under development so some commands might not work as expected.
 
 After cloning the repository, execute the following:
+
 ```bash
-npm install 
+npm install
 npm run build
-node dist/cli.js 
+node dist/cli.js
 ```
 
 ## Development

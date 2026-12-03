@@ -1,4 +1,6 @@
-// Define engine types.
+import type { FsClient } from "isomorphic-git";
+
+/* Engine types. */
 type GitCommandTree = {
   type: "group" | "domain" | "root";
   description: string;
@@ -75,10 +77,10 @@ type InputSpecification<ID extends GitCommandID> = {
 };
 type EnvironmentContext = {
   dir: string;
-  fs: typeof import("node:fs");
+  fs: FsClient;
 };
 
-// Define terminal UI types.
+/* Terminal UI types. */
 type TerminalUIMap = {
   [Id in GitCommandID]: {
     present: (
@@ -92,7 +94,7 @@ type TerminalOutput =
   | { type: "list"; style: "indented" | "numbered"; values: string[] }
   | { type: "label-value"; label: string; value: string };
 
-// Define Generic error.
+/* Generic error. */
 type Error = {
   code: string;
   message: string;

@@ -8,6 +8,7 @@ import {
 import git from "isomorphic-git";
 import resolveStatusMatrix from "./resolveStatusMatrix.js";
 
+/*
 function isGitWhitespace(code: number) {
   return (
     code === 0x09 || // tab
@@ -38,6 +39,7 @@ function stripTagMessage(message: string, commentChar = "#") {
 
   return cleaned ? `${cleaned}\n` : "";
 }
+*/
 
 const gitCommandRegistry: { [ID in GitCommandID]: GitCommand<ID>["execute"] } =
   {
@@ -165,11 +167,16 @@ const gitCommandRegistry: { [ID in GitCommandID]: GitCommand<ID>["execute"] } =
       const { tagName: givenTagName, tagMessage: givenTagMessage } =
         commandInput;
       try {
-        await git.annotatedTag({ fs, dir, ref: givenTagName });
+        await git.annotatedTag({
+          fs,
+          dir,
+          ref: givenTagName,
+          message: givenTagMessage,
+        });
         return {
           data: {
             createdTagName: givenTagName,
-            createdTagMessage: stripTagMessage(givenTagMessage),
+            createdTagMessage: givenTagMessage,
           },
         };
       } catch (err: unknown) {
