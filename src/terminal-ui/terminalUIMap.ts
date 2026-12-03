@@ -77,6 +77,28 @@ const terminalUIMap: TerminalUIMap = {
       ];
     },
   },
+  "tag-create-lightweight": {
+    present: (commandOutput: IO["tag-create-lightweight"]["output"]) => {
+      const { createdTagName } = commandOutput;
+      return [
+        {
+          type: "text",
+          value: `Created lightweight tag '${createdTagName}'.`,
+        },
+      ];
+    },
+  },
+  "tag-create-annotated": {
+    present: (commandOutput: IO["tag-create-annotated"]["output"]) => {
+      const { createdTagName } = commandOutput;
+      return [
+        {
+          type: "text",
+          value: `Created annotated tag '${createdTagName}'.`,
+        },
+      ];
+    },
+  },
   status: {
     present: (commandOutput: IO["status"]["output"]) => {
       const { headStatus, upToDateStatus, workingTreeStatus } = commandOutput;

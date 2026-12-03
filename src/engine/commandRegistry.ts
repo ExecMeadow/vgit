@@ -8,9 +8,36 @@ import {
 import git from "isomorphic-git";
 import resolveStatusMatrix from "./resolveStatusMatrix.js";
 
-const regex = {
-  branchName: /^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*$/,
-};
+function isGitWhitespace(code: number) {
+  return (
+    code === 0x09 || // tab
+    code === 0x0b || // vertical tab
+    code === 0x0c || // form feed
+    code === 0x0d || // carriage return
+    code === 0x20
+  ); // space
+}
+function removeTrailingWhitespace(line: string) {
+  let end = line.length;
+
+  while (end > 0 && isGitWhitespace(line.charCodeAt(end - 1))) {
+    end--;
+  }
+  return line.slice(0, end);
+}
+function stripTagMessage(message: string, commentChar = "#") {
+  const cleaned = message
+    .split("\n")
+    .filter((line) => !line.startsWith(commentChar))
+    .map(removeTrailingWhitespace)
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .replace(/^\n+|\n+$/g, "");
+  // replace 1: collapse excessive blank lines
+  // replace 2: remove surrounding blank lines
+
+  return cleaned ? `${cleaned}\n` : "";
+}
 
 const gitCommandRegistry: { [ID in GitCommandID]: GitCommand<ID>["execute"] } =
   {
@@ -34,19 +61,11 @@ const gitCommandRegistry: { [ID in GitCommandID]: GitCommand<ID>["execute"] } =
       const { fs, dir } = context;
       const { branchName: givenBranchName } = commandInput;
       const branchList = await git.listBranches({ fs, dir });
-      const isValidBranchName = regex.branchName.test(givenBranchName);
       if (branchList.length === 0) {
         return {
           error: {
             code: "FAILED_EXECUTION",
             message: `Failed to create a branch. Expected an initial commit, no commit not found.`,
-          },
-        };
-      } else if (!isValidBranchName) {
-        return {
-          error: {
-            code: "FAILED_EXECUTION",
-            message: `Invalid branch name. Received: '${givenBranchName}'`,
           },
         };
       }
@@ -131,6 +150,33 @@ const gitCommandRegistry: { [ID in GitCommandID]: GitCommand<ID>["execute"] } =
         return { error: { code: "FAILED_EXECUTION", message: `${err}` } };
       }
     },
+    "tag-create-lightweight": async (commandInput, context) => {
+      const { fs, dir } = context;
+      const { tagName: givenTagName } = commandInput;
+      try {
+        await git.tag({ fs, dir, ref: givenTagName });
+        return { data: { createdTagName: givenTagName } };
+      } catch (err: unknown) {
+        return { error: { code: "FAILED_EXECUTION", message: `${err}` } };
+      }
+    },
+    "tag-create-annotated": async (commandInput, context) => {
+      const { fs, dir } = context;
+      const { tagName: givenTagName, tagMessage: givenTagMessage } =
+        commandInput;
+      try {
+        await git.annotatedTag({ fs, dir, ref: givenTagName });
+        return {
+          data: {
+            createdTagName: givenTagName,
+            createdTagMessage: stripTagMessage(givenTagMessage),
+          },
+        };
+      } catch (err: unknown) {
+        return { error: { code: "FAILED_EXECUTION", message: `${err}` } };
+      }
+    },
+
     /* Status */
     status: async (commandInput, context) => {
       const { fs, dir } = context;

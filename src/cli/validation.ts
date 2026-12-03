@@ -200,12 +200,12 @@ export const verify = {
     for (let i = 0; i < inputSpecs.length; i++) {
       const entry = params[i] ? params[i] : undefined;
       const inputSpec = inputSpecs[i];
-      const { field, isRequired, isValid } = inputSpec;
+      const { isRequired, isValid, fieldName } = inputSpec;
       if (isRequired && !isValid(entry)) {
         return {
           error: {
             code: "INVALID_INPUT",
-            message: `Invalid input for field: ${String(field)}. Received: ${params[i]}.`,
+            message: `Invalid ${fieldName}. Received: ${params[i]}.`,
           },
         };
       }

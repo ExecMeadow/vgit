@@ -40,6 +40,14 @@ type InputOutputContracts = {
     input: { [k in string]: never };
     output: { tagList: string[] };
   };
+  "tag-create-lightweight": {
+    input: { tagName: string };
+    output: { createdTagName: string };
+  };
+  "tag-create-annotated": {
+    input: { tagName: string; tagMessage: string };
+    output: { createdTagName: string; createdTagMessage: string };
+  };
   status: {
     input: { [k in string]: never };
     output: {
@@ -63,6 +71,7 @@ type InputSpecification<ID extends GitCommandID> = {
   field: keyof InputOutputContracts[ID]["input"];
   isRequired: boolean;
   isValid: (value: unknown) => boolean;
+  fieldName: string;
 };
 type EnvironmentContext = {
   dir: string;
