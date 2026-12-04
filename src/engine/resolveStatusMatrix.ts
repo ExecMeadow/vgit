@@ -3,8 +3,8 @@ import { InputOutputContracts as IO, StatusMatrix } from "../types.js";
 export default function resolveStatusMatrix(
   statusMatrix: StatusMatrix,
 ): IO["status"]["output"]["workingTreeStatus"] {
-  const staged: [string, string][] = [];
-  const unstaged: [string, string][] = [];
+  const staged: { path: string; kind: string }[] = [];
+  const unstaged: { path: string; kind: string }[] = [];
   const untracked: string[] = [];
 
   for (const [file, head, workdir, stage] of statusMatrix) {
@@ -12,7 +12,7 @@ export default function resolveStatusMatrix(
     if (head !== stage) {
       const fileStatus =
         head === 0 ? "new" : stage === 0 ? "deleted" : "modified";
-      staged.push([file, fileStatus]);
+      staged.push({ path: file, kind: fileStatus });
     }
 
     // Untracked files.
@@ -24,7 +24,7 @@ export default function resolveStatusMatrix(
     // Unstaged changes.
     if (workdir !== stage) {
       const fileStatus = workdir === 0 ? "deleted" : "modified";
-      unstaged.push([file, fileStatus]);
+      unstaged.push({ path: file, kind: fileStatus });
     }
   }
 

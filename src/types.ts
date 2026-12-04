@@ -59,8 +59,8 @@ type InputOutputContracts = {
         | { kind: "unborn"; branchName: string };
       upToDateStatus?: { kind: "upToDate"; branchName: string; remote: string };
       workingTreeStatus: {
-        staged: [string, string][];
-        unstaged: [string, string][];
+        staged: { path: string; kind: string }[];
+        unstaged: { path: string; kind: string }[];
         untracked: string[];
       };
     };

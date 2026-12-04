@@ -104,8 +104,8 @@ test("Architecture(UI): status presentation identifies the status of HEAD, remot
     },
     workingTreeStatus: {
       untracked: ["file.txt"],
-      staged: [["A.txt", "modified"]],
-      unstaged: [["B.txt", "deleted"]],
+      staged: [{ path: "A.txt", kind: "modified" }],
+      unstaged: [{ path: "B.txt", kind: "deleted" }],
     },
   });
   assert.deepEqual(output, [

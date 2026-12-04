@@ -146,8 +146,8 @@ const terminalUIMap: TerminalUIMap = {
           value: `${staged.length} staged file${isPlural(staged) ? "s" : ""}.`,
         });
         const stagedList: string[] = [];
-        for (const [file, fileStatus] of staged) {
-          stagedList.push(`${fileStatus}: ${file}`);
+        for (const { path, kind } of staged) {
+          stagedList.push(`${kind}: ${path}`);
         }
         outputs.push({ type: "list", style: "indented", values: stagedList });
       }
@@ -158,8 +158,8 @@ const terminalUIMap: TerminalUIMap = {
           value: `${unstaged.length} unstaged file${isPlural(unstaged) ? "s" : ""}.`,
         });
         const unstagedList: string[] = [];
-        for (const [file, fileStatus] of unstaged) {
-          unstagedList.push(`${fileStatus}: ${file}`);
+        for (const { path, kind } of unstaged) {
+          unstagedList.push(`${kind}: ${path}`);
         }
         outputs.push({ type: "list", style: "indented", values: unstagedList });
       }

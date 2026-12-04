@@ -35,42 +35,42 @@ test("Unit(resolveStatusMatrix): map status matrix to the arrays 'staged', 'unst
     untracked: ["B.txt"],
   });
   assert.deepEqual(resolveStatusMatrix([staged_new]), {
-    staged: [["C.txt", "new"]],
+    staged: [{ path: "C.txt", kind: "new" }],
     unstaged: [],
     untracked: [],
   });
   assert.deepEqual(resolveStatusMatrix([staged_modified]), {
-    staged: [["D.txt", "modified"]],
+    staged: [{ path: "D.txt", kind: "modified" }],
     unstaged: [],
     untracked: [],
   });
   assert.deepEqual(resolveStatusMatrix([staged_deleted]), {
-    staged: [["E.txt", "deleted"]],
+    staged: [{ path: "E.txt", kind: "deleted" }],
     unstaged: [],
     untracked: [],
   });
   assert.deepEqual(resolveStatusMatrix([unstaged_modified]), {
     staged: [],
-    unstaged: [["F.txt", "modified"]],
+    unstaged: [{ path: "F.txt", kind: "modified" }],
     untracked: [],
   });
   assert.deepEqual(resolveStatusMatrix([unstaged_deleted]), {
     staged: [],
-    unstaged: [["G.txt", "deleted"]],
+    unstaged: [{ path: "G.txt", kind: "deleted" }],
     untracked: [],
   });
   assert.deepEqual(resolveStatusMatrix([staged_modified_unstaged_modified]), {
-    staged: [["H.txt", "modified"]],
-    unstaged: [["H.txt", "modified"]],
+    staged: [{ path: "H.txt", kind: "modified" }],
+    unstaged: [{ path: "H.txt", kind: "modified" }],
     untracked: [],
   });
   assert.deepEqual(resolveStatusMatrix([staged_new_unstaged_deleted]), {
-    staged: [["I.txt", "new"]],
-    unstaged: [["I.txt", "deleted"]],
+    staged: [{ path: "I.txt", kind: "new" }],
+    unstaged: [{ path: "I.txt", kind: "deleted" }],
     untracked: [],
   });
   assert.deepEqual(resolveStatusMatrix([staged_deleted_untracked]), {
-    staged: [["J.txt", "deleted"]],
+    staged: [{ path: "J.txt", kind: "deleted" }],
     unstaged: [],
     untracked: ["J.txt"],
   });
@@ -86,13 +86,13 @@ test("Unit(resolveStatusMatrix): map status matrix to the arrays 'staged', 'unst
     unstaged_deleted,
   ];
   const staged = [
-    ["C.txt", "new"],
-    ["D.txt", "modified"],
-    ["E.txt", "deleted"],
+    { path: "C.txt", kind: "new" },
+    { path: "D.txt", kind: "modified" },
+    { path: "E.txt", kind: "deleted" },
   ];
   const unstaged = [
-    ["F.txt", "modified"],
-    ["G.txt", "deleted"],
+    { path: "F.txt", kind: "modified" },
+    { path: "G.txt", kind: "deleted" },
   ];
   const untracked = ["B.txt"];
   assert.deepEqual(resolveStatusMatrix(statusMatrix), {
