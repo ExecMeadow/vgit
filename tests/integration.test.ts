@@ -87,7 +87,7 @@ function vgit(repo: string, ...args: string[]) {
 
 /* Test branch commands. */
 test(
-  "Integration(branch): list, create, switch, and delete branches.",
+  "Integration(branch): list, create, switch, delete, and rename branches.",
   { skip },
   () => {
     const tempRepo = fs.mkdtempSync(path.join(os.tmpdir(), "vgit-test-"));
@@ -131,6 +131,23 @@ test(
       assert.strictEqual(
         listAfterDelete,
         "Branches:\n 1 branch found.\n main (current branch)",
+      );
+      // Rename branch.
+      const resultOfRename = vgit(
+        tempRepo,
+        "branch",
+        "rename",
+        "main",
+        "feat-branch",
+      );
+      const listAfterRename = vgit(tempRepo, "branch", "list");
+      assert.strictEqual(
+        resultOfRename,
+        "Renamed branch 'main' to 'feat-branch'.",
+      );
+      assert.strictEqual(
+        listAfterRename,
+        "Branches:\n 1 branch found.\n feat-branch (current branch)",
       );
     } finally {
       fs.rmSync(tempRepo, { recursive: true, force: true });
