@@ -23,6 +23,7 @@ export function renderAvailableDomains(domainList: string[]) {
   output.push({ type: "heading", value: "Available Domains:" });
   output.push({
     type: "text",
+    style: "indented",
     value: `${domainList.length} domain${domainList.length === 1 ? "" : "s"} found.`,
   });
   const domainOutput: TerminalOutput = {
@@ -38,6 +39,7 @@ export function renderAvailableCommands(commandList: string[]) {
   output.push({ type: "heading", value: "Available Commands:" });
   output.push({
     type: "text",
+    style: "indented",
     value: `${commandList.length} command${commandList.length === 1 ? "" : "s"} found.`,
   });
   const commandsOutput: TerminalOutput = {

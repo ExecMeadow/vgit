@@ -10,7 +10,9 @@ import respondToHelp from "./cli/respondToHelp.js";
 import getUserInput from "./cli/getUserInput.js";
 import getNodeAndParams from "./cli/getNodeAndParams.js";
 import execute from "./engine/execute.js";
-import renderCommandResponse from "./terminal-ui/render.js";
+import renderCommandResponse, {
+  renderCommandUsage,
+} from "./terminal-ui/render.js";
 import fs from "node:fs";
 
 import { verify as engineVerify } from "./cli/validation.js";
@@ -18,8 +20,13 @@ import { verify as uiVerify } from "./terminal-ui/validation.js";
 import gitCommandTree from "./cli/commandTree.js";
 import terminalUIMap from "./terminal-ui/terminalUIMap.js";
 
-function handleError(error: Error, message?: string) {
+function handleError(error: Error, message = "") {
   console.error(`Error: ${message}` + error.message);
+  process.exit(1);
+}
+function handleInputError(error: Error, usage: string) {
+  console.error(`Error: ` + error.message);
+  renderCommandUsage(usage);
   process.exit(1);
 }
 
@@ -104,7 +111,7 @@ if (positionalsError) {
         params,
       );
       if (inputError) {
-        handleError(inputError);
+        handleInputError(inputError, node.usage);
         break;
       }
       // Execute command.

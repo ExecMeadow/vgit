@@ -26,6 +26,11 @@ const git = (cwd: string, ...args: string[]) => {
     stdio: ["ignore", "pipe", "pipe"],
   }).trim();
 };
+function getTagMessage(repo: string, ref: string) {
+  const tag = git(repo, "cat-file", "-p", ref).split("\n");
+  const message = tag[tag.length - 1];
+  return message;
+}
 function initializeRepository(cwd: string, repo: string) {
   git(cwd, "init", "-b", "main", repo);
 }
@@ -68,31 +73,43 @@ function vgit(repo: string, ...args: string[]) {
   }).trim();
 }
 
-// Test.
+/* Test branch commands. */
 test(
-  "Integration(branch): list, create, and delete branches.",
+  "Integration(branch): list, create, switch, and delete branches.",
   { skip },
   () => {
     const tempRepo = fs.mkdtempSync(path.join(os.tmpdir(), "vgit-test-"));
     try {
       initializeRepository(tempRepo, tempRepo);
       configureUser(tempRepo);
+      // List branches.
       const initialList = vgit(tempRepo, "branch", "list");
-      assert.strictEqual(initialList, "Branches:\n0 branches found.");
+      assert.strictEqual(initialList, "Branches:\n 0 branches found.");
 
       createInitialCommit(tempRepo);
       const list = vgit(tempRepo, "branch", "list");
       assert.strictEqual(
         list,
-        "Branches:\n1 branch found.\n main (current branch)",
+        "Branches:\n 1 branch found.\n main (current branch)",
       );
+      // Create branch.
       const resultOfCreate = vgit(tempRepo, "branch", "create", "test-branch");
       assert.strictEqual(resultOfCreate, "Created branch 'test-branch'.");
       const listAfterCreate = vgit(tempRepo, "branch", "list");
       assert.strictEqual(
         listAfterCreate,
-        "Branches:\n2 branches found.\n main (current branch)\n test-branch",
+        "Branches:\n 2 branches found.\n main (current branch)\n test-branch",
       );
+      // Switch to branch.
+      const resultOfSwitch = vgit(tempRepo, "branch", "switch", "test-branch");
+      assert.strictEqual(resultOfSwitch, "Switched to branch 'test-branch'.");
+      const listAfterSwitch = vgit(tempRepo, "branch", "list");
+      assert.strictEqual(
+        listAfterSwitch,
+        "Branches:\n 2 branches found.\n main\n test-branch (current branch)",
+      );
+      vgit(tempRepo, "branch", "switch", "main");
+      // Delete branch.
       const resultOfDelete = vgit(tempRepo, "branch", "delete", "test-branch");
       assert.match(
         resultOfDelete,
@@ -101,7 +118,7 @@ test(
       const listAfterDelete = vgit(tempRepo, "branch", "list");
       assert.strictEqual(
         listAfterDelete,
-        "Branches:\n1 branch found.\n main (current branch)",
+        "Branches:\n 1 branch found.\n main (current branch)",
       );
     } finally {
       fs.rmSync(tempRepo, { recursive: true, force: true });
@@ -109,7 +126,59 @@ test(
   },
 );
 
-// Test.
+/* Test tag commands. */
+test("Integration(tag): list, and create tags.", { skip }, () => {
+  const tempRepo = fs.mkdtempSync(path.join(os.tmpdir(), "vgit-test-"));
+  try {
+    initializeRepository(tempRepo, tempRepo);
+    configureUser(tempRepo);
+    // List tags.
+    const initialList = vgit(tempRepo, "tag", "list");
+    assert.strictEqual(initialList, "Tags:\n 0 tags found.");
+    createInitialCommit(tempRepo);
+    // Create lightweight tag.
+    const resultOfCreate = vgit(
+      tempRepo,
+      "tag",
+      "create",
+      "lightweight",
+      "test-tag-lightweight",
+    );
+    assert.strictEqual(
+      resultOfCreate,
+      "Created lightweight tag 'test-tag-lightweight'.",
+    );
+    const listAfterCreate = vgit(tempRepo, "tag", "list");
+    assert.strictEqual(
+      listAfterCreate,
+      "Tags:\n 1 tag found.\n test-tag-lightweight",
+    );
+    // Create annotated tag.
+    const resultOfCreateA = vgit(
+      tempRepo,
+      "tag",
+      "create",
+      "annotated",
+      "test-tag-annotated",
+      "Test message.",
+    );
+    assert.strictEqual(
+      resultOfCreateA,
+      "Created annotated tag 'test-tag-annotated'.",
+    );
+    const listAfterCreateA = vgit(tempRepo, "tag", "list");
+    assert.strictEqual(
+      listAfterCreateA,
+      "Tags:\n 2 tags found.\n test-tag-annotated\n test-tag-lightweight",
+    );
+    const message = getTagMessage(tempRepo, "refs/tags/test-tag-annotated");
+    assert.strictEqual(message, "Test message.");
+  } finally {
+    fs.rmSync(tempRepo, { recursive: true, force: true });
+  }
+});
+
+/* Test status command without remote. */
 test(
   "Integration(status): run status when there are no remotes.",
   { skip },
@@ -160,7 +229,7 @@ test(
   },
 );
 
-// Test.
+/* Test status command with remote. */
 test(
   "Integration(status): run status when there is a remote.",
   { skip },

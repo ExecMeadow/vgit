@@ -85,7 +85,7 @@ test("Architecture(UI): branch-list presentation is semantic and identifies the 
   });
   assert.deepEqual(output, [
     { type: "heading", value: "Branches:" },
-    { type: "text", value: "2 branches found." },
+    { type: "text", style: "indented", value: "2 branches found." },
     {
       type: "list",
       style: "indented",

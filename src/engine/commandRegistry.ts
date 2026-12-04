@@ -41,6 +41,21 @@ function stripTagMessage(message: string, commentChar = "#") {
 }
 */
 
+async function verifyInitCommit(context: EnvContext) {
+  const { fs, dir } = context;
+  try {
+    const branchList = await git.listBranches({ fs, dir });
+    if (branchList.length === 0) {
+      return {
+        error: { code: "FAILED_EXECUTION", message: "No commit object found." },
+      };
+    }
+  } catch (err: unknown) {
+    return { error: { code: "FAILED_EXECUTION", message: `${err}` } };
+  }
+  return {};
+}
+
 const gitCommandRegistry: { [ID in GitCommandID]: GitCommand<ID>["execute"] } =
   {
     /* Branch */
@@ -62,16 +77,16 @@ const gitCommandRegistry: { [ID in GitCommandID]: GitCommand<ID>["execute"] } =
     "branch-create": async (commandInput, context) => {
       const { fs, dir } = context;
       const { branchName: givenBranchName } = commandInput;
-      const branchList = await git.listBranches({ fs, dir });
-      if (branchList.length === 0) {
-        return {
-          error: {
-            code: "FAILED_EXECUTION",
-            message: `Failed to create a branch. Expected an initial commit, no commit not found.`,
-          },
-        };
-      }
       try {
+        const { error: initError } = await verifyInitCommit(context);
+        if (initError) {
+          return {
+            error: {
+              code: "FAILED_EXECUTION",
+              message: `Failed to create branch '${givenBranchName}'. ${initError.message}`,
+            },
+          };
+        }
         await git.branch({ fs, dir, ref: givenBranchName });
         return { data: { createdBranchName: givenBranchName } };
       } catch (err: unknown) {
@@ -156,6 +171,15 @@ const gitCommandRegistry: { [ID in GitCommandID]: GitCommand<ID>["execute"] } =
       const { fs, dir } = context;
       const { tagName: givenTagName } = commandInput;
       try {
+        const { error: initError } = await verifyInitCommit(context);
+        if (initError) {
+          return {
+            error: {
+              code: "FAILED_EXECUTION",
+              message: `Failed to create tag '${givenTagName}'. ${initError.message}`,
+            },
+          };
+        }
         await git.tag({ fs, dir, ref: givenTagName });
         return { data: { createdTagName: givenTagName } };
       } catch (err: unknown) {
@@ -167,6 +191,15 @@ const gitCommandRegistry: { [ID in GitCommandID]: GitCommand<ID>["execute"] } =
       const { tagName: givenTagName, tagMessage: givenTagMessage } =
         commandInput;
       try {
+        const { error: initError } = await verifyInitCommit(context);
+        if (initError) {
+          return {
+            error: {
+              code: "FAILED_EXECUTION",
+              message: `Failed to create tag '${givenTagName}'. ${initError.message}`,
+            },
+          };
+        }
         await git.annotatedTag({
           fs,
           dir,

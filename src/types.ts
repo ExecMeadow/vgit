@@ -89,7 +89,7 @@ type TerminalUIMap = {
   };
 };
 type TerminalOutput =
-  | { type: "text"; style?: string; value: string }
+  | { type: "text"; style?: "indented"; value: string }
   | { type: "heading"; value: string }
   | { type: "list"; style: "indented" | "numbered"; values: string[] }
   | { type: "label-value"; label: string; value: string };

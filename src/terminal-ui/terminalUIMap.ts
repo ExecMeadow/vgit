@@ -24,14 +24,22 @@ const terminalUIMap: TerminalUIMap = {
       const displayedBranchList = branchList.map((branch) =>
         currentBranch === branch ? `${branch} (current branch)` : branch,
       );
-      return [
+      const output: TerminalOutput[] = [
         { type: "heading", value: "Branches:" },
         {
           type: "text",
+          style: "indented",
           value: `${displayedBranchList.length} branch${isPlural(displayedBranchList) ? "es" : ""} found.`,
         },
-        { type: "list", style: "indented", values: displayedBranchList },
       ];
+      if (branchList.length > 0) {
+        output.push({
+          type: "list",
+          style: "indented",
+          values: displayedBranchList,
+        });
+      }
+      return output;
     },
   },
   "branch-create": {
@@ -67,14 +75,18 @@ const terminalUIMap: TerminalUIMap = {
   "tag-list": {
     present: (commandOutput: IO["tag-list"]["output"]) => {
       const { tagList } = commandOutput;
-      return [
+      const output: TerminalOutput[] = [
         { type: "heading", value: "Tags:" },
         {
           type: "text",
+          style: "indented",
           value: `${tagList.length} tag${isPlural(tagList) ? "s" : ""} found.`,
         },
-        { type: "list", style: "indented", values: tagList },
       ];
+      if (tagList.length > 0) {
+        output.push({ type: "list", style: "indented", values: tagList });
+      }
+      return output;
     },
   },
   "tag-create-lightweight": {
