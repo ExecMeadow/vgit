@@ -72,6 +72,17 @@ const terminalUIMap: TerminalUIMap = {
       ];
     },
   },
+  "branch-rename": {
+    present: (commandOutput: IO["branch-rename"]["output"]) => {
+      const { originalBranchName, newBranchName } = commandOutput;
+      return [
+        {
+          type: "text",
+          value: `Renamed branch '${originalBranchName}' to '${newBranchName}'.`,
+        },
+      ];
+    },
+  },
   "tag-list": {
     present: (commandOutput: IO["tag-list"]["output"]) => {
       const { tagList } = commandOutput;

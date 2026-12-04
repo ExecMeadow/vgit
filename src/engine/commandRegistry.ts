@@ -150,6 +150,37 @@ const gitCommandRegistry: { [ID in GitCommandID]: GitCommand<ID>["execute"] } =
         return { error: { code: "FAILED_EXECUTION", message: `${err}` } };
       }
     },
+    "branch-rename": async (
+      commandInput: IO["branch-rename"]["input"],
+      context: EnvContext,
+    ) => {
+      const { fs, dir } = context;
+      const { currentBranchName, newBranchName } = commandInput;
+      try {
+        const branchList = await git.listBranches({ fs, dir });
+        // if branch exists, rename it.
+        if (branchList.includes(currentBranchName)) {
+          await git.renameBranch({
+            fs,
+            dir,
+            ref: newBranchName,
+            oldref: currentBranchName,
+          });
+          return {
+            data: { originalBranchName: currentBranchName, newBranchName },
+          };
+        } else {
+          return {
+            error: {
+              code: "FAILED_EXECUTION",
+              message: `Branch '${currentBranchName}' does not exist.`,
+            },
+          };
+        }
+      } catch (err: unknown) {
+        return { error: { code: "FAILED_EXECUTION", message: `${err}` } };
+      }
+    },
     /* Tag */
     "tag-list": async (commandInput, context) => {
       const { fs, dir } = context;

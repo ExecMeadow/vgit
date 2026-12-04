@@ -38,6 +38,10 @@ type InputOutputContracts = {
     input: { branchName: string };
     output: { switchedToBranchName: string };
   };
+  "branch-rename": {
+    input: { currentBranchName: string; newBranchName: string };
+    output: { originalBranchName: string; newBranchName: string };
+  };
   "tag-list": {
     input: { [k in string]: never };
     output: { tagList: string[] };

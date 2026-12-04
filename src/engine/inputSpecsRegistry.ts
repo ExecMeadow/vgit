@@ -62,6 +62,20 @@ const inputSpecsRegistry: InputSpecificationsRegistry = {
       fieldName: "branch name",
     },
   ],
+  "branch-rename": [
+    {
+      field: "currentBranchName",
+      isRequired: true,
+      isValid: isValidRefName,
+      fieldName: "current branch name",
+    },
+    {
+      field: "newBranchName",
+      isRequired: true,
+      isValid: isValidRefName,
+      fieldName: "new branch name",
+    },
+  ],
   "tag-list": [],
   "tag-create-lightweight": [
     {
