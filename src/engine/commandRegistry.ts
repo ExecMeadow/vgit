@@ -269,18 +269,44 @@ const gitCommandRegistry: { [ID in GitCommandID]: GitCommand<ID>["execute"] } =
             const remoteRef = `refs/remotes/${remoteAlias}/${remoteBranch}`;
             const localOID = await git.resolveRef({ fs, dir, ref: localRef });
             const remoteOID = await git.resolveRef({ fs, dir, ref: remoteRef });
-            const upToDateStatus =
-              localOID === remoteOID
-                ? {
-                    kind: "upToDate" as const,
-                    branchName,
-                    remote: `${remoteAlias}/${remoteBranch}`,
-                  }
-                : undefined;
-            return upToDateStatus;
+            function isUpToDate(localOID: string, remoteOID: string) {
+              return localOID === remoteOID;
+            }
+            async function isAhead(localOID: string, remoteOID: string) {
+              return await git.isDescendent({
+                fs,
+                dir,
+                oid: localOID,
+                ancestor: remoteOID,
+              });
+            }
+            async function isBehind(localOID: string, remoteOID: string) {
+              return await git.isDescendent({
+                fs,
+                dir,
+                oid: remoteOID,
+                ancestor: localOID,
+              });
+            }
+            const remote = `${remoteAlias}/${remoteBranch}`;
+            return isUpToDate(localOID, remoteOID)
+              ? {
+                  kind: "upToDate" as const,
+                  branchName,
+                  remote,
+                }
+              : (await isAhead(localOID, remoteOID))
+                ? { kind: "ahead" as const, branchName, remote }
+                : (await isBehind(localOID, remoteOID))
+                  ? { kind: "behind" as const, branchName, remote }
+                  : { kind: "diverged" as const, branchName, remote };
+          } else {
+            // no remote
+            return { kind: "none" as const, branchName };
           }
         }
-        return undefined;
+        // something went wrong
+        return { kind: "none" as const, branchName: "" };
       }
       // Fetch working tree status.
       async function getWorkingTreeStatus() {

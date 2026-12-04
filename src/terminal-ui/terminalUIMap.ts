@@ -115,6 +115,7 @@ const terminalUIMap: TerminalUIMap = {
     present: (commandOutput: IO["status"]["output"]) => {
       const { headStatus, upToDateStatus, workingTreeStatus } = commandOutput;
       const outputs: TerminalOutput[] = [];
+      // HEAD status:
       if (headStatus.kind === "detached") {
         outputs.push({
           type: "text",
@@ -131,13 +132,30 @@ const terminalUIMap: TerminalUIMap = {
           value: `Make a commit to create your first branch: '${headStatus.branchName}'.`,
         });
       }
-      if (upToDateStatus?.kind === "upToDate") {
+      // REMOTE status:
+      if (upToDateStatus.kind === "upToDate") {
         outputs.push({
           type: "text",
           value: `Branch '${upToDateStatus.branchName}' is up to date with '${upToDateStatus.remote}'.`,
         });
+      } else if (upToDateStatus.kind === "ahead") {
+        outputs.push({
+          type: "text",
+          value: `Branch '${upToDateStatus.branchName}' is ahead of '${upToDateStatus.remote}'.`,
+        });
+      } else if (upToDateStatus.kind === "behind") {
+        outputs.push({
+          type: "text",
+          value: `Branch '${upToDateStatus.branchName}' is behind '${upToDateStatus.remote}'.`,
+        });
+      } else if (upToDateStatus.kind === "diverged") {
+        outputs.push({
+          type: "text",
+          value: `Branch '${upToDateStatus.branchName}' diverged from '${upToDateStatus.remote}'.`,
+        });
       }
 
+      // WORKING DIRECTORY status:
       const { untracked, staged, unstaged } = workingTreeStatus;
       if (staged.length > 0) {
         outputs.push({ type: "text", value: "" });

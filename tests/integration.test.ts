@@ -41,11 +41,23 @@ function configureUser(repo: string) {
 function initializeBareRepository(cwd: string, repo: string) {
   git(cwd, "init", "--bare", repo);
 }
-function createInitialCommit(repo: string) {
-  git(repo, "commit", "--allow-empty", "-m", "Initial commit");
+function createEmptyCommit(repo: string, message?: string) {
+  git(
+    repo,
+    "commit",
+    "--allow-empty",
+    "-m",
+    message ? message : "Empty commit",
+  );
 }
 function pushCommits(repo: string) {
   git(repo, "push", "-u", "remoteAlias", "main");
+}
+function populateRepo(repo: string) {
+  git(repo, "switch", "-c", "main", "--track", "remoteAlias/main");
+}
+function fetchCommits(repo: string) {
+  git(repo, "fetch", "remoteAlias");
 }
 function detachHead(repo: string) {
   git(repo, "switch", "--detach", "HEAD");
@@ -86,7 +98,7 @@ test(
       const initialList = vgit(tempRepo, "branch", "list");
       assert.strictEqual(initialList, "Branches:\n 0 branches found.");
 
-      createInitialCommit(tempRepo);
+      createEmptyCommit(tempRepo);
       const list = vgit(tempRepo, "branch", "list");
       assert.strictEqual(
         list,
@@ -135,7 +147,7 @@ test("Integration(tag): list, and create tags.", { skip }, () => {
     // List tags.
     const initialList = vgit(tempRepo, "tag", "list");
     assert.strictEqual(initialList, "Tags:\n 0 tags found.");
-    createInitialCommit(tempRepo);
+    createEmptyCommit(tempRepo);
     // Create lightweight tag.
     const resultOfCreate = vgit(
       tempRepo,
@@ -193,7 +205,7 @@ test(
         "Make a commit to create your first branch: 'main'.\n\nNo changes to commit.",
       );
 
-      createInitialCommit(tempRepo);
+      createEmptyCommit(tempRepo);
       const statusAfterCommit = vgit(tempRepo, "status");
       assert.strictEqual(
         statusAfterCommit,
@@ -236,20 +248,53 @@ test(
   () => {
     const tempDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "vgit-test-"));
     const remote = path.join(tempDirectory, "temp-remote");
-    const local = path.join(tempDirectory, "temp-local");
+    const local_1 = path.join(tempDirectory, "temp-local-1");
+    const local_2 = path.join(tempDirectory, "temp-local-2");
 
     try {
       initializeBareRepository(tempDirectory, remote);
-      initializeRepository(tempDirectory, local);
-      configureUser(local);
-      addRemote(local, remote);
-      createInitialCommit(local);
-      pushCommits(local);
 
-      const repoStatus = vgit(local, "status");
+      initializeRepository(tempDirectory, local_1);
+      configureUser(local_1);
+      addRemote(local_1, remote);
+      createEmptyCommit(local_1);
+      pushCommits(local_1);
+
+      const upToDate = vgit(local_1, "status");
       assert.strictEqual(
-        repoStatus,
+        upToDate,
         "You are on branch 'main'.\nBranch 'main' is up to date with 'remoteAlias/main'.\n\nNo changes to commit.",
+      );
+
+      createEmptyCommit(local_1);
+
+      const ahead = vgit(local_1, "status");
+      assert.strictEqual(
+        ahead,
+        "You are on branch 'main'.\nBranch 'main' is ahead of 'remoteAlias/main'.\n\nNo changes to commit.",
+      );
+
+      initializeRepository(tempDirectory, local_2);
+      configureUser(local_2);
+      addRemote(local_2, remote);
+      fetchCommits(local_2);
+      populateRepo(local_2);
+
+      pushCommits(local_1);
+      fetchCommits(local_2);
+
+      const behind = vgit(local_2, "status");
+      assert.strictEqual(
+        behind,
+        "You are on branch 'main'.\nBranch 'main' is behind 'remoteAlias/main'.\n\nNo changes to commit.",
+      );
+
+      createEmptyCommit(local_2, "Diverging");
+
+      const diverged = vgit(local_2, "status");
+      assert.strictEqual(
+        diverged,
+        "You are on branch 'main'.\nBranch 'main' diverged from 'remoteAlias/main'.\n\nNo changes to commit.",
       );
     } finally {
       fs.rmSync(tempDirectory, { recursive: true, force: true });

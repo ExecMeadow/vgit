@@ -57,7 +57,12 @@ type InputOutputContracts = {
         | { kind: "attached"; branchName: string; oid: string }
         | { kind: "detached"; oid: string }
         | { kind: "unborn"; branchName: string };
-      upToDateStatus?: { kind: "upToDate"; branchName: string; remote: string };
+      upToDateStatus:
+        | { kind: "none"; branchName: string }
+        | { kind: "upToDate"; branchName: string; remote: string }
+        | { kind: "ahead"; branchName: string; remote: string }
+        | { kind: "behind"; branchName: string; remote: string }
+        | { kind: "diverged"; branchName: string; remote: string };
       workingTreeStatus: {
         staged: { path: string; kind: string }[];
         unstaged: { path: string; kind: string }[];
