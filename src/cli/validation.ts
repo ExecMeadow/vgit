@@ -68,7 +68,7 @@ function isValidNodeDescription(description: unknown) {
 }
 function isValidCommandNode(node: unknown): { error?: Error } {
   if (!isValidNode(node)) {
-    return { error: { code: "INVALID_NODE", message: "Invalid node." } };
+    return { error: { code: "INVALID_NODE", message: "invalid node." } };
   }
   if (
     !hasExactKeys(node, [
@@ -81,33 +81,33 @@ function isValidCommandNode(node: unknown): { error?: Error } {
     ])
   ) {
     return {
-      error: { code: "INVALID_COMMAND", message: "Invalid command node." },
+      error: { code: "INVALID_COMMAND", message: "invalid command node." },
     };
   }
   if (!isValidCommandID(node.id)) {
-    return { error: { code: "INVALID_ID", message: "Invalid command id." } };
+    return { error: { code: "INVALID_ID", message: "invalid command id." } };
   }
   if (node.type !== "command") {
     return {
-      error: { code: "INVALID_TYPE", message: "Invalid command type." },
+      error: { code: "INVALID_TYPE", message: "invalid command type." },
     };
   }
   if (!isString(node.usage)) {
     return {
-      error: { code: "INVALID_USAGE", message: "Invalid command usage." },
+      error: { code: "INVALID_USAGE", message: "invalid command usage." },
     };
   }
   if (!areValidInputSpecifications(node.inputSpecs, node.id)) {
     return {
       error: {
         code: "INVALID_SPECIFICATIONS",
-        message: "Invalid command input specifications.",
+        message: "invalid command input specifications.",
       },
     };
   }
   if (!isFunction(node.execute)) {
     return {
-      error: { code: "INVALID_EXECUTE", message: "Invalid command execution." },
+      error: { code: "INVALID_EXECUTE", message: "invalid command execution." },
     };
   }
   return {};
@@ -162,7 +162,7 @@ export const verify = {
       return {
         error: {
           code: "INVALID_TREE",
-          message: `Expected a valid node, Received: ${tree}`,
+          message: `expected a valid node, Received: ${tree}`,
         },
       };
     }
@@ -170,7 +170,7 @@ export const verify = {
       return {
         error: {
           code: "INVALID_TREE",
-          message: `Tree node must be of type root. Received node type:${tree.type}`,
+          message: `tree node must be of type root. Received node type:${tree.type}`,
         },
       };
     }
@@ -182,7 +182,7 @@ export const verify = {
       return {
         error: {
           code: "INVALID_COVERAGE",
-          message: "Git command tree coverage is insufficient.",
+          message: "git command tree coverage is insufficient.",
         },
       };
     }
@@ -193,7 +193,7 @@ export const verify = {
       return {
         error: {
           code: "INVALID_INPUT",
-          message: `User input cannot exceed ${inputSpecs.length} argument${inputSpecs.length === 1 ? "" : "s"}.`,
+          message: `user input cannot exceed ${inputSpecs.length} argument${inputSpecs.length === 1 ? "" : "s"}.`,
         },
       };
     }
@@ -205,7 +205,7 @@ export const verify = {
         return {
           error: {
             code: "INVALID_INPUT",
-            message: `Invalid ${fieldName}. Received: ${params[i]}.`,
+            message: `invalid ${fieldName}. Received: ${params[i]}.`,
           },
         };
       }
@@ -241,7 +241,7 @@ function recurseCommandTree(
       return {
         error: {
           code: "INVALID_NODE",
-          message: `Invalid node: ${node}`,
+          message: `invalid node: ${node}`,
         },
       };
     }
@@ -254,7 +254,7 @@ function recurseCommandTree(
   const isUniqueList = (list: string[]) => new Set(list).size === list.length;
   if (!isUniqueList(commandIDs)) {
     return {
-      error: { code: "INVALID_ID", message: "Command IDs are not unique." },
+      error: { code: "INVALID_ID", message: "command IDs are not unique." },
     };
   }
   return { commandIDs };

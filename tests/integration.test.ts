@@ -256,3 +256,17 @@ test(
     }
   },
 );
+
+/* CLI integration */
+test("Integration(CLI): discover nested group nodes and print full command path.", () => {
+  const tempRepo = fs.mkdtempSync(path.join(os.tmpdir(), "vgit-test-"));
+  try {
+    initializeRepository(tempRepo, tempRepo);
+    const result = vgit(tempRepo, "tag", "create");
+    assert.match(result, / tag create lightweight/);
+    const help = vgit(tempRepo, "tag", "create", "help");
+    assert.match(help, / tag create lightweight/);
+  } finally {
+    fs.rmSync(tempRepo, { recursive: true, force: true });
+  }
+});

@@ -7,7 +7,7 @@ import getUserInput from "../src/cli/getUserInput.js";
 import inputSpecsRegistry from "../src/engine/inputSpecsRegistry.js";
 import terminalUIMap from "../src/terminal-ui/terminalUIMap.js";
 
-test("Architecture(engine): reject duplicate command IDs across domains.", () => {
+test("Architecture(CLI): reject duplicate command IDs across domains.", () => {
   const malformedLeaf = (id: string) => ({
     type: "command",
     id,
@@ -33,7 +33,7 @@ test("Architecture(engine): reject duplicate command IDs across domains.", () =>
   assert.equal(cliVerify.isValidCommandTree(tree).error?.code, "INVALID_ID");
 });
 
-test("Architecture(engine): reject malformed nested command nodes.", () => {
+test("Architecture(CLI): reject malformed nested command nodes.", () => {
   const malformedLeaf = {
     type: "command",
     id: "branch-list",
@@ -59,7 +59,7 @@ test("Architecture(engine): reject malformed nested command nodes.", () => {
   );
 });
 
-test("Architecture(engine): map CLI positionals using the command input contract.", () => {
+test("Architecture(CLI): map CLI positionals using the command input contract.", () => {
   const result = getUserInput(inputSpecsRegistry["branch-create"], [
     "feature/accessibility",
   ]);
