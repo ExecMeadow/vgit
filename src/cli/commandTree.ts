@@ -1,7 +1,12 @@
-import { GitCommandTree } from "../types.js";
+import { GitCommandTree, GitCommandID } from "../types.js";
 
 import commandRegistry from "../engine/commandRegistry.js";
-import inputSpecsRegistry from "../engine/inputSpecsRegistry.js";
+import inputSchemas from "../engine/inputSchemas.js";
+import schemaOrders from "./inputSchemaOrder.js";
+
+function getInputSchema(id: GitCommandID) {
+  return { order: schemaOrders[id], values: inputSchemas[id] };
+}
 
 const program = "vgit";
 const gitCommandTree: GitCommandTree = {
@@ -15,7 +20,7 @@ const gitCommandTree: GitCommandTree = {
       id: "branch-list",
       description: "list git branches",
       usage: `${program} branch list`,
-      inputSpecs: inputSpecsRegistry["branch-list"],
+      inputSchema: getInputSchema("branch-list"),
       execute: commandRegistry["branch-list"],
     },
     create: {
@@ -23,7 +28,7 @@ const gitCommandTree: GitCommandTree = {
       id: "branch-create",
       description: "create a branch",
       usage: `${program} branch create <branch-name>`,
-      inputSpecs: inputSpecsRegistry["branch-create"],
+      inputSchema: getInputSchema("branch-create"),
       execute: commandRegistry["branch-create"],
     },
     delete: {
@@ -31,7 +36,7 @@ const gitCommandTree: GitCommandTree = {
       id: "branch-delete",
       description: "delete a branch",
       usage: `${program} branch delete <branch-name>`,
-      inputSpecs: inputSpecsRegistry["branch-delete"],
+      inputSchema: getInputSchema("branch-delete"),
       execute: commandRegistry["branch-delete"],
     },
     switch: {
@@ -39,7 +44,7 @@ const gitCommandTree: GitCommandTree = {
       id: "branch-switch",
       description: "switch to a branch",
       usage: `${program} branch switch <branch-name>`,
-      inputSpecs: inputSpecsRegistry["branch-switch"],
+      inputSchema: getInputSchema("branch-switch"),
       execute: commandRegistry["branch-switch"],
     },
     rename: {
@@ -47,7 +52,7 @@ const gitCommandTree: GitCommandTree = {
       id: "branch-rename",
       description: "rename a branch",
       usage: `${program} branch rename <current-branch-name> <new-branch-name>`,
-      inputSpecs: inputSpecsRegistry["branch-rename"],
+      inputSchema: getInputSchema("branch-rename"),
       execute: commandRegistry["branch-rename"],
     },
     //merge: { leaf },
@@ -61,7 +66,7 @@ const gitCommandTree: GitCommandTree = {
       id: "tag-list",
       description: "list git tags",
       usage: `${program} tag list`,
-      inputSpecs: inputSpecsRegistry["tag-list"],
+      inputSchema: getInputSchema("tag-list"),
       execute: commandRegistry["tag-list"],
     },
     create: {
@@ -72,7 +77,7 @@ const gitCommandTree: GitCommandTree = {
         id: "tag-create-lightweight",
         description: "create a lightweight tag",
         usage: `${program} tag create lightweight <tag-name>`,
-        inputSpecs: inputSpecsRegistry["tag-create-lightweight"],
+        inputSchema: getInputSchema("tag-create-lightweight"),
         execute: commandRegistry["tag-create-lightweight"],
       },
       annotated: {
@@ -80,7 +85,7 @@ const gitCommandTree: GitCommandTree = {
         id: "tag-create-annotated",
         description: "create an annotated tag",
         usage: `${program} tag create annotated <tag-name> <tag-message>`,
-        inputSpecs: inputSpecsRegistry["tag-create-annotated"],
+        inputSchema: getInputSchema("tag-create-annotated"),
         execute: commandRegistry["tag-create-annotated"],
       },
     },
@@ -93,7 +98,7 @@ const gitCommandTree: GitCommandTree = {
     description:
       "display head status, up to date status, and working tree status",
     usage: "vgit status",
-    inputSpecs: inputSpecsRegistry["status"],
+    inputSchema: getInputSchema("status"),
     execute: commandRegistry["status"],
   },
   /*

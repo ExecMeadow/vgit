@@ -107,7 +107,7 @@ if (positionalsError) {
     }
     case "command": {
       const { error: inputError, userInput } = getUserInput<typeof node.id>(
-        node.inputSpecs,
+        node.inputSchema,
         params,
       );
       if (inputError) {

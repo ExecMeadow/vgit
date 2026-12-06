@@ -1,4 +1,4 @@
-import { InputSpecificationsRegistry } from "../types.js";
+import { InputSchemas } from "../types.js";
 
 import { utils } from "../validation.js";
 const { isString } = utils;
@@ -36,69 +36,53 @@ function isValidRefName(refName: unknown) {
 }
 
 // Map command ID to input specifications.
-const inputSpecsRegistry: InputSpecificationsRegistry = {
-  "branch-list": [],
-  "branch-create": [
-    {
-      field: "branchName",
+const inputSchemas: InputSchemas = {
+  "branch-list": {},
+  "branch-create": {
+    branchName: {
       isRequired: true,
       isValid: isValidRefName,
-      fieldName: "branch name",
     },
-  ],
-  "branch-delete": [
-    {
-      field: "branchName",
+  },
+  "branch-delete": {
+    branchName: {
       isRequired: true,
       isValid: isValidRefName,
-      fieldName: "branch name",
     },
-  ],
-  "branch-switch": [
-    {
-      field: "branchName",
+  },
+  "branch-switch": {
+    branchName: {
       isRequired: true,
       isValid: isValidRefName,
-      fieldName: "branch name",
     },
-  ],
-  "branch-rename": [
-    {
-      field: "currentBranchName",
+  },
+  "branch-rename": {
+    currentBranchName: {
       isRequired: true,
       isValid: isValidRefName,
-      fieldName: "current branch name",
     },
-    {
-      field: "newBranchName",
+    newBranchName: {
       isRequired: true,
       isValid: isValidRefName,
-      fieldName: "new branch name",
     },
-  ],
-  "tag-list": [],
-  "tag-create-lightweight": [
-    {
-      field: "tagName",
+  },
+  "tag-list": {},
+  "tag-create-lightweight": {
+    tagName: {
       isRequired: true,
       isValid: isValidRefName,
-      fieldName: "tag name",
     },
-  ],
-  "tag-create-annotated": [
-    {
-      field: "tagName",
+  },
+  "tag-create-annotated": {
+    tagName: {
       isRequired: true,
       isValid: isValidRefName,
-      fieldName: "tag name",
     },
-    {
-      field: "tagMessage",
+    tagMessage: {
       isRequired: true,
       isValid: isValidTagMessage,
-      fieldName: "tag message",
     },
-  ],
-  status: [],
+  },
+  status: {},
 };
-export default inputSpecsRegistry;
+export default inputSchemas;

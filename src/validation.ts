@@ -12,10 +12,15 @@ export const utils = {
   areEquivalentStringArrays,
 };
 // Object validation
-function isObject(obj: unknown): obj is Record<string, unknown> {
+function isObject(
+  obj: unknown,
+): obj is Record<string | number | symbol, unknown> {
   return typeof obj === "object" && obj !== null && !Array.isArray(obj);
 }
-function hasKeys(obj: Record<string, unknown>, keys: string[]) {
+function hasKeys(
+  obj: Record<string, unknown>,
+  keys: (string | number | symbol)[],
+) {
   return keys.every((key) => Object.hasOwn(obj, key));
 }
 function hasExactKeys(obj: Record<string, unknown>, keys: string[]) {

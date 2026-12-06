@@ -11,7 +11,7 @@ type GitCommand<ID extends GitCommandID> = {
   id: ID;
   description: string;
   usage: string;
-  inputSpecs: InputSpecificationsRegistry[ID];
+  inputSchema: GitCommandInputSchema<ID>;
   execute(
     commandInput: InputOutputContracts[ID]["input"],
     context: EnvironmentContext,
@@ -19,6 +19,10 @@ type GitCommand<ID extends GitCommandID> = {
     | { data: InputOutputContracts[ID]["output"]; error?: never }
     | { error: Error; data?: never }
   >;
+};
+type GitCommandInputSchema<ID extends GitCommandID> = {
+  order: InputSchemaOrder[ID];
+  values: InputSchemas[ID];
 };
 type GitCommandID = keyof InputOutputContracts;
 type InputOutputContracts = {
@@ -75,14 +79,19 @@ type InputOutputContracts = {
     };
   };
 };
-type InputSpecificationsRegistry = {
-  [ID in GitCommandID]: InputSpecification<ID>[];
+type InputSchemas = {
+  [ID in keyof InputOutputContracts]: InputSchema<ID>;
+  //Record<keyof InputOutputContracts[ID]["input"],InputField>;
 };
-type InputSpecification<ID extends GitCommandID> = {
-  field: keyof InputOutputContracts[ID]["input"];
+type InputSchema<ID extends GitCommandID> = {
+  [field in keyof InputOutputContracts[ID]["input"]]: InputField;
+};
+type InputField = {
   isRequired: boolean;
   isValid: (value: unknown) => boolean;
-  fieldName: string;
+};
+type InputSchemaOrder = {
+  [ID in GitCommandID]: (keyof InputSchemas[ID])[];
 };
 type EnvironmentContext = {
   dir: string;
@@ -113,12 +122,14 @@ type StatusMatrix = [string, number, number, number][];
 export {
   GitCommandTree,
   GitCommand,
+  GitCommandInputSchema,
   GitCommandID,
   TerminalUIMap,
   TerminalOutput,
   EnvironmentContext,
   InputOutputContracts,
-  InputSpecificationsRegistry,
+  InputSchemas,
+  InputSchemaOrder,
   Error,
   StatusMatrix,
 };

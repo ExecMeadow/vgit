@@ -4,7 +4,7 @@ import {
   GitCommandTree,
   GitCommand,
   GitCommandID,
-  InputSpecificationsRegistry as InputSpecsMap,
+  GitCommandInputSchema,
 } from "../types.js";
 
 import { utils } from "../validation.js";
@@ -21,8 +21,8 @@ const {
   areEquivalentStringArrays,
 } = utils;
 
-import cliInputSpecsRegistry from "../engine/inputSpecsRegistry.js";
-const engineCommandIDs = Object.keys(cliInputSpecsRegistry);
+import cliInputSchemas from "../engine/inputSchemas.js";
+const engineCommandIDs = Object.keys(cliInputSchemas);
 
 // Engine validation.
 export const treeValidation = {
@@ -76,7 +76,7 @@ function isValidCommandNode(node: unknown): { error?: Error } {
       "type",
       "description",
       "usage",
-      "inputSpecs",
+      "inputSchema",
       "execute",
     ])
   ) {
@@ -97,11 +97,11 @@ function isValidCommandNode(node: unknown): { error?: Error } {
       error: { code: "INVALID_USAGE", message: "invalid command usage." },
     };
   }
-  if (!areValidInputSpecifications(node.inputSpecs, node.id)) {
+  if (!isValidInputSchema(node.inputSchema)) {
     return {
       error: {
-        code: "INVALID_SPECIFICATIONS",
-        message: "invalid command input specifications.",
+        code: "INVALID_INPUT_SCHEMA",
+        message: "invalid command input schema.",
       },
     };
   }
@@ -121,36 +121,38 @@ function isValidCommandID(id: unknown): id is GitCommandID {
   }
   return true;
 }
-function areValidInputSpecifications<ID extends GitCommandID>(
-  inputSpecs: unknown,
-  commandID: ID,
-): inputSpecs is InputSpecsMap[ID] {
-  if (!isArray(inputSpecs)) {
+function isValidInputSchema<ID extends GitCommandID>(
+  inputSchema: unknown,
+): inputSchema is GitCommandInputSchema<ID> {
+  if (!isObject(inputSchema)) {
     return false;
   }
-  const containsValidEntries = (
-    inputSpecs: unknown[],
-  ): inputSpecs is {
-    field: string;
-    isRequired: boolean;
-    isValid: (arg: unknown) => boolean;
-  }[] =>
-    inputSpecs.every(
-      (entry, i) =>
-        isObject(entry) &&
-        isString(entry.field) &&
-        isBoolean(entry.isRequired) &&
-        isFunction(entry.isValid) &&
-        cliInputSpecsRegistry[commandID][i].field === entry.field,
-    );
-  if (!containsValidEntries(inputSpecs)) {
+  if (!hasExactKeys(inputSchema, ["order", "values"])) {
     return false;
   }
-  const inputFields: string[] = inputSpecs.map((entry) => entry.field);
-  const isValidSpecCoverage = cliInputSpecsRegistry[commandID].every(
-    ({ field }) => isString(field) && inputFields.includes(field),
-  );
-  if (!isValidSpecCoverage) {
+  const { order, values: schema } = inputSchema;
+  if (!isObject(schema)) {
+    return false;
+  }
+  const inputFields = Object.keys(schema) as (keyof typeof schema)[];
+  for (const field of inputFields) {
+    if (!isObject(schema[field])) {
+      return false;
+    }
+    if (!hasKeys(schema[field], ["isValid", "isRequired"])) {
+      return false;
+    }
+    if (!isFunction(schema[field].isValid)) {
+      return false;
+    }
+    if (!isBoolean(schema[field].isRequired)) {
+      return false;
+    }
+  }
+  if (!isArray(order)) {
+    return false;
+  }
+  if (order.length !== inputFields.length) {
     return false;
   }
   return true;
@@ -188,24 +190,30 @@ export const verify = {
     }
     return {};
   },
-  isValidUserInput(params: string[], inputSpecs: InputSpecsMap[GitCommandID]) {
-    if (params.length > inputSpecs.length) {
+  /*
+  isValidUserInput<ID extends GitCommandID>(
+    params: string[],
+    inputSchema: GitCommandInputSchema<ID>,
+  ) {
+    const { order, values } = inputSchema;
+    const inputFields = Object.keys(values);
+    if (params.length > inputFields.length) {
       return {
         error: {
           code: "INVALID_INPUT",
-          message: `user input cannot exceed ${inputSpecs.length} argument${inputSpecs.length === 1 ? "" : "s"}.`,
+          message: `invalid number of arguments. Input cannot exceed ${inputFields.length} argument${inputFields.length === 1 ? "" : "s"}.`,
         },
       };
     }
-    for (let i = 0; i < inputSpecs.length; i++) {
+    for (let i = 0; i < order.length; i++) {
       const entry = params[i] ? params[i] : undefined;
-      const inputSpec = inputSpecs[i];
-      const { isRequired, isValid, fieldName } = inputSpec;
+      const inputField = values[order[i]];
+      const { isRequired, isValid } = inputField;
       if (isRequired && !isValid(entry)) {
         return {
           error: {
             code: "INVALID_INPUT",
-            message: `invalid ${fieldName}. Received: ${params[i]}.`,
+            message: `invalid ${inputFields[i]}. Received: ${params[i]}.`,
           },
         };
       }
@@ -213,6 +221,7 @@ export const verify = {
 
     return {};
   },
+ */
 };
 
 // Utility
