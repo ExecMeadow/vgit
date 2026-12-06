@@ -1,10 +1,10 @@
 // validate.ts
 import {
   Error,
-  GitCommandTree,
-  GitCommand,
+  CLICommandTree,
+  CLICommandNode,
   GitCommandID,
-  GitCommandInputSchema,
+  InputSchemaOrder,
 } from "../types.js";
 
 import { utils } from "../validation.js";
@@ -16,13 +16,13 @@ const {
   isArray,
   //isArrayOfStrings,
   //isArrayOfObjects,
-  isFunction,
-  isBoolean,
+  //isFunction,
+  //isBoolean,
   areEquivalentStringArrays,
 } = utils;
 
-import cliInputSchemas from "../engine/inputSchemas.js";
-const engineCommandIDs = Object.keys(cliInputSchemas);
+import engineInputSchemas from "../engine/inputSchemas.js";
+const engineCommandIDs = Object.keys(engineInputSchemas);
 
 // Engine validation.
 export const treeValidation = {
@@ -31,7 +31,7 @@ export const treeValidation = {
 };
 function isValidNode(
   node: unknown,
-): node is GitCommandTree | GitCommand<GitCommandID> {
+): node is CLICommandTree | CLICommandNode<GitCommandID> {
   if (!isObject(node)) {
     return false;
   }
@@ -70,16 +70,7 @@ function isValidCommandNode(node: unknown): { error?: Error } {
   if (!isValidNode(node)) {
     return { error: { code: "INVALID_NODE", message: "invalid node." } };
   }
-  if (
-    !hasExactKeys(node, [
-      "id",
-      "type",
-      "description",
-      "usage",
-      "inputSchema",
-      "execute",
-    ])
-  ) {
+  if (!hasExactKeys(node, ["id", "type", "description", "usage"])) {
     return {
       error: { code: "INVALID_COMMAND", message: "invalid command node." },
     };
@@ -97,19 +88,6 @@ function isValidCommandNode(node: unknown): { error?: Error } {
       error: { code: "INVALID_USAGE", message: "invalid command usage." },
     };
   }
-  if (!isValidInputSchema(node.inputSchema)) {
-    return {
-      error: {
-        code: "INVALID_INPUT_SCHEMA",
-        message: "invalid command input schema.",
-      },
-    };
-  }
-  if (!isFunction(node.execute)) {
-    return {
-      error: { code: "INVALID_EXECUTE", message: "invalid command execution." },
-    };
-  }
   return {};
 }
 function isValidCommandID(id: unknown): id is GitCommandID {
@@ -121,39 +99,20 @@ function isValidCommandID(id: unknown): id is GitCommandID {
   }
   return true;
 }
-function isValidInputSchema<ID extends GitCommandID>(
-  inputSchema: unknown,
-): inputSchema is GitCommandInputSchema<ID> {
-  if (!isObject(inputSchema)) {
+function isValidSchemaOrder(
+  id: GitCommandID,
+  schemaOrder: unknown,
+): schemaOrder is InputSchemaOrder {
+  if (!isObject(schemaOrder)) {
     return false;
   }
-  if (!hasExactKeys(inputSchema, ["order", "values"])) {
-    return false;
-  }
-  const { order, values: schema } = inputSchema;
-  if (!isObject(schema)) {
-    return false;
-  }
-  const inputFields = Object.keys(schema) as (keyof typeof schema)[];
-  for (const field of inputFields) {
-    if (!isObject(schema[field])) {
+  for (const order of Object.values(schemaOrder)) {
+    if (!isArray(order)) {
       return false;
     }
-    if (!hasKeys(schema[field], ["isValid", "isRequired"])) {
+    if (order.length !== Object.keys(engineInputSchemas[id]).length) {
       return false;
     }
-    if (!isFunction(schema[field].isValid)) {
-      return false;
-    }
-    if (!isBoolean(schema[field].isRequired)) {
-      return false;
-    }
-  }
-  if (!isArray(order)) {
-    return false;
-  }
-  if (order.length !== inputFields.length) {
-    return false;
   }
   return true;
 }
@@ -184,49 +143,28 @@ export const verify = {
       return {
         error: {
           code: "INVALID_COVERAGE",
-          message: "git command tree coverage is insufficient.",
+          message: "command tree coverage is insufficient.",
         },
       };
     }
     return {};
   },
-  /*
-  isValidUserInput<ID extends GitCommandID>(
-    params: string[],
-    inputSchema: GitCommandInputSchema<ID>,
-  ) {
-    const { order, values } = inputSchema;
-    const inputFields = Object.keys(values);
-    if (params.length > inputFields.length) {
+  isValidSchemaOrder(id: GitCommandID, schemaOrder: unknown) {
+    if (!isValidSchemaOrder(id, schemaOrder)) {
       return {
         error: {
-          code: "INVALID_INPUT",
-          message: `invalid number of arguments. Input cannot exceed ${inputFields.length} argument${inputFields.length === 1 ? "" : "s"}.`,
+          code: "INVALID_SCHEMA_ORDER",
+          message: "invalid schema order",
         },
       };
     }
-    for (let i = 0; i < order.length; i++) {
-      const entry = params[i] ? params[i] : undefined;
-      const inputField = values[order[i]];
-      const { isRequired, isValid } = inputField;
-      if (isRequired && !isValid(entry)) {
-        return {
-          error: {
-            code: "INVALID_INPUT",
-            message: `invalid ${inputFields[i]}. Received: ${params[i]}.`,
-          },
-        };
-      }
-    }
-
     return {};
   },
- */
 };
 
 // Utility
 function recurseCommandTree(
-  tree: GitCommandTree,
+  tree: CLICommandTree,
   commandIDs: string[] = [],
 ):
   | { error: Error; commandIDs?: never }

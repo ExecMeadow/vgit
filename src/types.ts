@@ -1,30 +1,31 @@
 import type { FsClient } from "isomorphic-git";
 
-/* Engine types. */
-type GitCommandTree = {
+/* CLI types. */
+type CLICommandTree = {
   type: "group" | "domain" | "root";
   description: string;
-  [seg: string]: GitCommandTree | GitCommand<GitCommandID> | string | undefined;
+  [seg: string]:
+    CLICommandTree | CLICommandNode<GitCommandID> | string | undefined;
 };
-type GitCommand<ID extends GitCommandID> = {
+type CLICommandNode<ID extends GitCommandID> = {
   type: "command";
   id: ID;
   description: string;
   usage: string;
-  inputSchema: GitCommandInputSchema<ID>;
-  execute(
-    commandInput: InputOutputContracts[ID]["input"],
-    context: EnvironmentContext,
-  ): Promise<
-    | { data: InputOutputContracts[ID]["output"]; error?: never }
-    | { error: Error; data?: never }
-  >;
 };
-type GitCommandInputSchema<ID extends GitCommandID> = {
-  order: InputSchemaOrder[ID];
-  values: InputSchemas[ID];
+type InputSchemaOrder = {
+  [ID in GitCommandID]: (keyof InputSchemas[ID])[];
 };
+
+/* Engine types. */
 type GitCommandID = keyof InputOutputContracts;
+type GitCommand<ID extends GitCommandID> = (
+  commandInput: InputOutputContracts[ID]["input"],
+  context: EnvironmentContext,
+) => Promise<
+  | { data: InputOutputContracts[ID]["output"]; error?: never }
+  | { error: Error; data?: never }
+>;
 type InputOutputContracts = {
   "branch-list": {
     input: { [k in string]: never };
@@ -72,13 +73,14 @@ type InputOutputContracts = {
         | { kind: "behind"; branchName: string; remote: string }
         | { kind: "diverged"; branchName: string; remote: string };
       workingTreeStatus: {
-        staged: { path: string; kind: string }[];
-        unstaged: { path: string; kind: string }[];
+        staged: { path: string; kind: FileStatus }[];
+        unstaged: { path: string; kind: FileStatus }[];
         untracked: string[];
       };
     };
   };
 };
+type FileStatus = "new" | "modified" | "deleted";
 type InputSchemas = {
   [ID in keyof InputOutputContracts]: InputSchema<ID>;
   //Record<keyof InputOutputContracts[ID]["input"],InputField>;
@@ -90,13 +92,11 @@ type InputField = {
   isRequired: boolean;
   isValid: (value: unknown) => boolean;
 };
-type InputSchemaOrder = {
-  [ID in GitCommandID]: (keyof InputSchemas[ID])[];
-};
 type EnvironmentContext = {
   dir: string;
   fs: FsClient;
 };
+type StatusMatrix = [string, number, number, number][];
 
 /* Terminal UI types. */
 type TerminalUIMap = {
@@ -117,19 +117,19 @@ type Error = {
   code: string;
   message: string;
 };
-type StatusMatrix = [string, number, number, number][];
 
 export {
-  GitCommandTree,
-  GitCommand,
-  GitCommandInputSchema,
+  CLICommandTree,
+  CLICommandNode,
+  InputSchemaOrder,
   GitCommandID,
+  GitCommand,
   TerminalUIMap,
   TerminalOutput,
-  EnvironmentContext,
   InputOutputContracts,
   InputSchemas,
-  InputSchemaOrder,
-  Error,
+  EnvironmentContext,
   StatusMatrix,
+  FileStatus,
+  Error,
 };

@@ -17,13 +17,14 @@ The terminal output does not rely on color alone.
 
 ## Available Commands
 
-Currently, there are 8 available commands:
+Currently, there are 9 available commands:
 
 - status
 - branch list
 - branch create <branch-name>
 - branch delete <branch-name>
 - branch switch <branch-name>
+- branch rename <current-branch-name> <new-branch-name>
 - tag list
 - tag create lightweight <tag-name>
 - tag create annotated <tag-name> <tag-message>

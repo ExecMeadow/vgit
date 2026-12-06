@@ -17,7 +17,7 @@ import fs from "node:fs";
 
 import { verify as engineVerify } from "./cli/validation.js";
 import { verify as uiVerify } from "./terminal-ui/validation.js";
-import gitCommandTree from "./cli/commandTree.js";
+import commandTree from "./cli/commandTree.js";
 import terminalUIMap from "./terminal-ui/terminalUIMap.js";
 
 function handleError(error: Error, message = "") {
@@ -30,10 +30,10 @@ function handleInputError(error: Error, usage: string) {
   process.exit(1);
 }
 
-// Validate git command tree.
-const { error: treeError } = engineVerify.isValidCommandTree(gitCommandTree);
+// Validate command tree.
+const { error: treeError } = engineVerify.isValidCommandTree(commandTree);
 if (treeError) {
-  handleError(treeError, "invalid git command tree. ");
+  handleError(treeError, "invalid command tree. ");
 }
 // validate terminal UI map.
 const { error: uiError } = uiVerify.isValidTerminalUIMap(terminalUIMap);
@@ -107,7 +107,7 @@ if (positionalsError) {
     }
     case "command": {
       const { error: inputError, userInput } = getUserInput<typeof node.id>(
-        node.inputSchema,
+        node.id,
         params,
       );
       if (inputError) {
@@ -115,17 +115,17 @@ if (positionalsError) {
         break;
       }
       // Execute command.
-      const {
-        error: executionError,
-        data,
-        commandId,
-      } = await execute(node, userInput, context);
+      const { error: executionError, data } = await execute(
+        node.id,
+        userInput,
+        context,
+      );
       if (executionError) {
         handleError(executionError);
         break;
       }
       // Render command response.
-      const { error: renderError } = renderCommandResponse(commandId, data);
+      const { error: renderError } = renderCommandResponse(node.id, data);
       if (renderError) {
         handleError(renderError);
       }

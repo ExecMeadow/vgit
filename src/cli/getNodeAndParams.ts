@@ -1,14 +1,19 @@
-import { GitCommandTree, GitCommand, GitCommandID, Error } from "../types.js";
+import {
+  CLICommandTree,
+  CLICommandNode,
+  GitCommandID,
+  Error,
+} from "../types.js";
 import commandTree from "./commandTree.js";
 
 export default function getNodeAndParams(positionals: string[]):
   | { error: Error; node?: never; params?: never }
   | {
-      node: GitCommandTree | GitCommand<GitCommandID>;
+      node: CLICommandTree | CLICommandNode<GitCommandID>;
       params: string[];
       error?: never;
     } {
-  let currentNode: GitCommandTree = commandTree;
+  let currentNode: CLICommandTree = commandTree;
   // Traverse command tree.
   for (let i = 0; i < positionals.length; i++) {
     const nextNode = currentNode[positionals[i]];

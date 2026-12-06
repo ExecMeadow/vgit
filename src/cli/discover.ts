@@ -1,16 +1,16 @@
 // discover.ts
-import { GitCommandTree } from "../types.js";
+import { CLICommandTree } from "../types.js";
 
 /* Discover Commands. */
 export function discoverCommands(
-  node: GitCommandTree,
+  node: CLICommandTree,
   path: string[] = [],
 ): string[] {
   const commands = recurseCommandTree(node, path);
   return commands;
 }
 function recurseCommandTree(
-  tree: GitCommandTree,
+  tree: CLICommandTree,
   path: string[] = [],
 ): string[] {
   // Traverse command tree.
@@ -33,7 +33,7 @@ function recurseCommandTree(
 }
 
 /* Discover Domains. */
-export function discoverDomains(node: GitCommandTree): {
+export function discoverDomains(node: CLICommandTree): {
   domains: string[];
   commands: string[];
 } {

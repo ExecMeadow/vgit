@@ -1,10 +1,14 @@
-import { InputOutputContracts as IO, StatusMatrix } from "../types.js";
+import {
+  InputOutputContracts as IO,
+  StatusMatrix,
+  FileStatus,
+} from "../types.js";
 
 export default function resolveStatusMatrix(
   statusMatrix: StatusMatrix,
 ): IO["status"]["output"]["workingTreeStatus"] {
-  const staged: { path: string; kind: string }[] = [];
-  const unstaged: { path: string; kind: string }[] = [];
+  const staged: { path: string; kind: FileStatus }[] = [];
+  const unstaged: { path: string; kind: FileStatus }[] = [];
   const untracked: string[] = [];
 
   for (const [file, head, workdir, stage] of statusMatrix) {

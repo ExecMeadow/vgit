@@ -4,8 +4,6 @@ import assert from "node:assert/strict";
 import { verify as cliVerify } from "../src/cli/validation.js";
 import { verify as uiVerify } from "../src/terminal-ui/validation.js";
 import getUserInput from "../src/cli/getUserInput.js";
-import inputSchemas from "../src/engine/inputSchemas.js";
-import inputSchemaOrder from "../src/cli/inputSchemaOrder.js";
 import terminalUIMap from "../src/terminal-ui/terminalUIMap.js";
 
 test("Architecture(CLI): reject duplicate command IDs across domains.", () => {
@@ -14,8 +12,6 @@ test("Architecture(CLI): reject duplicate command IDs across domains.", () => {
     id,
     description: "command description",
     usage: "vgit usage",
-    inputSchema: { order: [], values: {} },
-    execute: async () => ({ data: {} }),
   });
   const tree = {
     type: "root",
@@ -38,8 +34,6 @@ test("Architecture(CLI): reject malformed nested command nodes.", () => {
   const malformedLeaf = {
     type: "command",
     id: "branch-list",
-    inputSpecs: {},
-    execute: async () => ({ data: {} }),
   };
   const tree = {
     type: "root",
@@ -61,13 +55,7 @@ test("Architecture(CLI): reject malformed nested command nodes.", () => {
 });
 
 test("Architecture(CLI): map CLI positionals using the command input contract.", () => {
-  const result = getUserInput(
-    {
-      order: inputSchemaOrder["branch-create"],
-      values: inputSchemas["branch-create"],
-    },
-    ["feature/accessibility"],
-  );
+  const result = getUserInput("branch-create", ["feature/accessibility"]);
   assert.deepEqual(result, {
     userInput: { branchName: "feature/accessibility" },
   });
