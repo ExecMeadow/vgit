@@ -13,7 +13,7 @@ type CLICommandNode<ID extends GitCommandID> = {
   description: string;
   usage: string;
 };
-type InputSchemaOrder = {
+type InputSchemasOrder = {
   [ID in GitCommandID]: (keyof InputSchemas[ID])[];
 };
 
@@ -121,7 +121,7 @@ type Error = {
 export {
   CLICommandTree,
   CLICommandNode,
-  InputSchemaOrder,
+  InputSchemasOrder,
   GitCommandID,
   GitCommand,
   TerminalUIMap,

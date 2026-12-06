@@ -15,9 +15,10 @@ import renderCommandResponse, {
 } from "./terminal-ui/render.js";
 import fs from "node:fs";
 
-import { verify as engineVerify } from "./cli/validation.js";
+import { verify as cliVerify } from "./cli/validation.js";
 import { verify as uiVerify } from "./terminal-ui/validation.js";
 import commandTree from "./cli/commandTree.js";
+import inputSchemaOrders from "./cli/inputSchemaOrders.js";
 import terminalUIMap from "./terminal-ui/terminalUIMap.js";
 
 function handleError(error: Error, message = "") {
@@ -31,9 +32,14 @@ function handleInputError(error: Error, usage: string) {
 }
 
 // Validate command tree.
-const { error: treeError } = engineVerify.isValidCommandTree(commandTree);
+const { error: treeError } = cliVerify.isValidCommandTree(commandTree);
 if (treeError) {
   handleError(treeError, "invalid command tree. ");
+}
+// validate input schema orders.
+const { error: orderError } = cliVerify.areValidSchemaOrders(inputSchemaOrders);
+if (orderError) {
+  handleError(orderError, "invalid schema orders. ");
 }
 // validate terminal UI map.
 const { error: uiError } = uiVerify.isValidTerminalUIMap(terminalUIMap);

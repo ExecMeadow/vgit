@@ -2,7 +2,7 @@ import { GitCommandID, InputOutputContracts as IO, Error } from "../types.js";
 
 import { verify as engineVerify } from "../engine/validation.js";
 import inputSchemas from "../engine/inputSchemas.js";
-import schemaOrders from "./inputSchemaOrder.js";
+import schemaOrders from "./inputSchemaOrders.js";
 
 export default function getUserInput<ID extends GitCommandID>(
   id: ID,

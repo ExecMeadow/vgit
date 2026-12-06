@@ -1,6 +1,6 @@
-import { InputSchemaOrder } from "../types.js";
+import { InputSchemasOrder } from "../types.js";
 
-const inputSchemaOrder: InputSchemaOrder = {
+const inputSchemasOrder: InputSchemasOrder = {
   "branch-list": [],
   "branch-create": ["branchName"],
   "branch-delete": ["branchName"],
@@ -12,4 +12,4 @@ const inputSchemaOrder: InputSchemaOrder = {
   status: [],
 };
 
-export default inputSchemaOrder;
+export default inputSchemasOrder;

@@ -4,7 +4,6 @@ import {
   CLICommandTree,
   CLICommandNode,
   GitCommandID,
-  InputSchemaOrder,
 } from "../types.js";
 
 import { utils } from "../validation.js";
@@ -22,7 +21,7 @@ const {
 } = utils;
 
 import engineInputSchemas from "../engine/inputSchemas.js";
-const engineCommandIDs = Object.keys(engineInputSchemas);
+import engineCommandIDs from "../commandIDs.js";
 
 // Engine validation.
 export const treeValidation = {
@@ -91,6 +90,7 @@ function isValidCommandNode(node: unknown): { error?: Error } {
   return {};
 }
 function isValidCommandID(id: unknown): id is GitCommandID {
+  const engineCommandIDs = Object.keys(engineInputSchemas);
   if (!isString(id)) {
     return false;
   }
@@ -99,22 +99,45 @@ function isValidCommandID(id: unknown): id is GitCommandID {
   }
   return true;
 }
-function isValidSchemaOrder(
-  id: GitCommandID,
-  schemaOrder: unknown,
-): schemaOrder is InputSchemaOrder {
-  if (!isObject(schemaOrder)) {
-    return false;
+function areValidSchemaOrders(schemaOrders: unknown) {
+  if (!isObject(schemaOrders)) {
+    return {
+      error: {
+        code: "INVALID_SCHEMA_ORDERS",
+        message: `invalid schema orders type. Expected an object. Received: ${typeof schemaOrders}`,
+      },
+    };
   }
-  for (const order of Object.values(schemaOrder)) {
+  for (const id of engineCommandIDs) {
+    const order = schemaOrders[id];
     if (!isArray(order)) {
-      return false;
+      return {
+        error: {
+          code: "INVALID_SCHEMA_ORDER",
+          message: `invalid schema order type. Expected an array. Received: ${typeof order}`,
+        },
+      };
     }
-    if (order.length !== Object.keys(engineInputSchemas[id]).length) {
-      return false;
+    if (!order.every((field) => isString(field))) {
+      return {
+        error: {
+          code: "INVALID_SCHEMA_ORDER",
+          message: `invalid schema order field type. Expected every field to be of type string.`,
+        },
+      };
+    }
+    if (
+      !areEquivalentStringArrays(order, Object.keys(engineInputSchemas[id]))
+    ) {
+      return {
+        error: {
+          code: "INVALID_SCHEMA_ORDER",
+          message: `invalid schema order fields. Expected fields to match engine input schemas.`,
+        },
+      };
     }
   }
-  return true;
+  return {};
 }
 
 export const verify = {
@@ -149,14 +172,10 @@ export const verify = {
     }
     return {};
   },
-  isValidSchemaOrder(id: GitCommandID, schemaOrder: unknown) {
-    if (!isValidSchemaOrder(id, schemaOrder)) {
-      return {
-        error: {
-          code: "INVALID_SCHEMA_ORDER",
-          message: "invalid schema order",
-        },
-      };
+  areValidSchemaOrders(schemaOrders: unknown): { error?: Error } {
+    const { error: orderError } = areValidSchemaOrders(schemaOrders);
+    if (orderError) {
+      return { error: orderError };
     }
     return {};
   },
