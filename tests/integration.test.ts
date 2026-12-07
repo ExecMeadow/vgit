@@ -209,6 +209,23 @@ test("Integration(tag): list, and create tags.", { skip }, () => {
     );
     const message = getTagMessage(tempRepo, "refs/tags/test-tag-annotated");
     assert.strictEqual(message, "Test message.");
+
+    // Delete lightweight tag.
+    const resultOfDelete = vgit(
+      tempRepo,
+      "tag",
+      "delete",
+      "test-tag-lightweight",
+    );
+    assert.match(
+      resultOfDelete,
+      /^Deleted tag 'test-tag-lightweight' \(was [0-9a-f]{7}\).\n$/,
+    );
+    const listAfterDelete = vgit(tempRepo, "tag", "list");
+    assert.strictEqual(
+      listAfterDelete,
+      "Tags:\n 1 tag found.\n test-tag-annotated\n",
+    );
   } finally {
     fs.rmSync(tempRepo, { recursive: true, force: true });
   }
@@ -359,7 +376,7 @@ test("Integration(CLI): nonzero exit code, stderr, and stdout usage.", () => {
     // Branch does not exist:
     assertError(["branch", "delete", "feat/does-not-exist"]);
     // Tag does not exist:
-    //assertError(["tag", "delete", "my_unexpected_tag"]);
+    assertError(["tag", "delete", "my_unexpected_tag"]);
   } finally {
     fs.rmSync(tempRepo, { recursive: true, force: true });
   }
