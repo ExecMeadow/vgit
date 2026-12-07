@@ -27,7 +27,7 @@ function handleError(error: Error, message = "") {
 }
 function handleInputError(error: Error, usage: string) {
   console.error(`Error: ` + error.message);
-  renderCommandUsage(usage);
+  renderCommandUsage(usage, "error");
   process.exit(1);
 }
 

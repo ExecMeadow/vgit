@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 
 import { fileURLToPath } from "node:url";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 
 function isGitInstalled() {
   try {
@@ -82,7 +82,14 @@ function vgit(repo: string, ...args: string[]) {
   return execFileSync(process.execPath, [cli, ...args], {
     cwd: repo,
     encoding: "utf8",
-  }).trim();
+  });
+}
+function spawnVgit(repo: string, ...args: string[]) {
+  const cli = fileURLToPath(new URL("../dist/cli.js", import.meta.url));
+  return spawnSync(process.execPath, [cli, ...args], {
+    cwd: repo,
+    encoding: "utf8",
+  });
 }
 
 /* Test branch commands. */
@@ -96,41 +103,41 @@ test(
       configureUser(tempRepo);
       // List branches.
       const initialList = vgit(tempRepo, "branch", "list");
-      assert.strictEqual(initialList, "Branches:\n 0 branches found.");
+      assert.strictEqual(initialList, "Branches:\n 0 branches found.\n");
 
       createEmptyCommit(tempRepo);
       const list = vgit(tempRepo, "branch", "list");
       assert.strictEqual(
         list,
-        "Branches:\n 1 branch found.\n main (current branch)",
+        "Branches:\n 1 branch found.\n main (current branch)\n",
       );
       // Create branch.
       const resultOfCreate = vgit(tempRepo, "branch", "create", "test-branch");
-      assert.strictEqual(resultOfCreate, "Created branch 'test-branch'.");
+      assert.strictEqual(resultOfCreate, "Created branch 'test-branch'.\n");
       const listAfterCreate = vgit(tempRepo, "branch", "list");
       assert.strictEqual(
         listAfterCreate,
-        "Branches:\n 2 branches found.\n main (current branch)\n test-branch",
+        "Branches:\n 2 branches found.\n main (current branch)\n test-branch\n",
       );
       // Switch to branch.
       const resultOfSwitch = vgit(tempRepo, "branch", "switch", "test-branch");
-      assert.strictEqual(resultOfSwitch, "Switched to branch 'test-branch'.");
+      assert.strictEqual(resultOfSwitch, "Switched to branch 'test-branch'.\n");
       const listAfterSwitch = vgit(tempRepo, "branch", "list");
       assert.strictEqual(
         listAfterSwitch,
-        "Branches:\n 2 branches found.\n main\n test-branch (current branch)",
+        "Branches:\n 2 branches found.\n main\n test-branch (current branch)\n",
       );
       vgit(tempRepo, "branch", "switch", "main");
       // Delete branch.
       const resultOfDelete = vgit(tempRepo, "branch", "delete", "test-branch");
       assert.match(
         resultOfDelete,
-        /^Deleted branch 'test-branch' \(was [0-9a-f]{7}\).$/,
+        /^Deleted branch 'test-branch' \(was [0-9a-f]{7}\).\n$/,
       );
       const listAfterDelete = vgit(tempRepo, "branch", "list");
       assert.strictEqual(
         listAfterDelete,
-        "Branches:\n 1 branch found.\n main (current branch)",
+        "Branches:\n 1 branch found.\n main (current branch)\n",
       );
       // Rename branch.
       const resultOfRename = vgit(
@@ -143,11 +150,11 @@ test(
       const listAfterRename = vgit(tempRepo, "branch", "list");
       assert.strictEqual(
         resultOfRename,
-        "Renamed branch 'main' to 'feat-branch'.",
+        "Renamed branch 'main' to 'feat-branch'.\n",
       );
       assert.strictEqual(
         listAfterRename,
-        "Branches:\n 1 branch found.\n feat-branch (current branch)",
+        "Branches:\n 1 branch found.\n feat-branch (current branch)\n",
       );
     } finally {
       fs.rmSync(tempRepo, { recursive: true, force: true });
@@ -163,7 +170,7 @@ test("Integration(tag): list, and create tags.", { skip }, () => {
     configureUser(tempRepo);
     // List tags.
     const initialList = vgit(tempRepo, "tag", "list");
-    assert.strictEqual(initialList, "Tags:\n 0 tags found.");
+    assert.strictEqual(initialList, "Tags:\n 0 tags found.\n");
     createEmptyCommit(tempRepo);
     // Create lightweight tag.
     const resultOfCreate = vgit(
@@ -175,12 +182,12 @@ test("Integration(tag): list, and create tags.", { skip }, () => {
     );
     assert.strictEqual(
       resultOfCreate,
-      "Created lightweight tag 'test-tag-lightweight'.",
+      "Created lightweight tag 'test-tag-lightweight'.\n",
     );
     const listAfterCreate = vgit(tempRepo, "tag", "list");
     assert.strictEqual(
       listAfterCreate,
-      "Tags:\n 1 tag found.\n test-tag-lightweight",
+      "Tags:\n 1 tag found.\n test-tag-lightweight\n",
     );
     // Create annotated tag.
     const resultOfCreateA = vgit(
@@ -193,12 +200,12 @@ test("Integration(tag): list, and create tags.", { skip }, () => {
     );
     assert.strictEqual(
       resultOfCreateA,
-      "Created annotated tag 'test-tag-annotated'.",
+      "Created annotated tag 'test-tag-annotated'.\n",
     );
     const listAfterCreateA = vgit(tempRepo, "tag", "list");
     assert.strictEqual(
       listAfterCreateA,
-      "Tags:\n 2 tags found.\n test-tag-annotated\n test-tag-lightweight",
+      "Tags:\n 2 tags found.\n test-tag-annotated\n test-tag-lightweight\n",
     );
     const message = getTagMessage(tempRepo, "refs/tags/test-tag-annotated");
     assert.strictEqual(message, "Test message.");
@@ -219,21 +226,21 @@ test(
       const repoStatus = vgit(tempRepo, "status");
       assert.strictEqual(
         repoStatus,
-        "Make a commit to create your first branch: 'main'.\n\nNo changes to commit.",
+        "Make a commit to create your first branch: 'main'.\n\nNo changes to commit.\n",
       );
 
       createEmptyCommit(tempRepo);
       const statusAfterCommit = vgit(tempRepo, "status");
       assert.strictEqual(
         statusAfterCommit,
-        "You are on branch 'main'.\n\nNo changes to commit.",
+        "You are on branch 'main'.\n\nNo changes to commit.\n",
       );
 
       detachHead(tempRepo);
       const statusAfterDetachingHead = vgit(tempRepo, "status");
       assert.match(
         statusAfterDetachingHead,
-        /^You are detached on commit [0-9a-f]{7}.\n\nNo changes to commit.$/,
+        /^You are detached on commit [0-9a-f]{7}.\n\nNo changes to commit.\n$/,
       );
 
       switchToMain(tempRepo);
@@ -250,7 +257,7 @@ test(
       const statusAfterChanges = vgit(tempRepo, "status");
       assert.strictEqual(
         statusAfterChanges,
-        "You are on branch 'main'.\n\n1 staged file.\n modified: fileA.txt\n\n1 unstaged file.\n modified: fileB.txt\n\n1 untracked file.\n fileC.txt",
+        "You are on branch 'main'.\n\n1 staged file.\n modified: fileA.txt\n\n1 unstaged file.\n modified: fileB.txt\n\n1 untracked file.\n fileC.txt\n",
       );
     } finally {
       fs.rmSync(tempRepo, { recursive: true, force: true });
@@ -280,7 +287,7 @@ test(
       const upToDate = vgit(local_1, "status");
       assert.strictEqual(
         upToDate,
-        "You are on branch 'main'.\nBranch 'main' is up to date with 'remoteAlias/main'.\n\nNo changes to commit.",
+        "You are on branch 'main'.\nBranch 'main' is up to date with 'remoteAlias/main'.\n\nNo changes to commit.\n",
       );
 
       createEmptyCommit(local_1);
@@ -288,7 +295,7 @@ test(
       const ahead = vgit(local_1, "status");
       assert.strictEqual(
         ahead,
-        "You are on branch 'main'.\nBranch 'main' is ahead of 'remoteAlias/main'.\n\nNo changes to commit.",
+        "You are on branch 'main'.\nBranch 'main' is ahead of 'remoteAlias/main'.\n\nNo changes to commit.\n",
       );
 
       initializeRepository(tempDirectory, local_2);
@@ -303,7 +310,7 @@ test(
       const behind = vgit(local_2, "status");
       assert.strictEqual(
         behind,
-        "You are on branch 'main'.\nBranch 'main' is behind 'remoteAlias/main'.\n\nNo changes to commit.",
+        "You are on branch 'main'.\nBranch 'main' is behind 'remoteAlias/main'.\n\nNo changes to commit.\n",
       );
 
       createEmptyCommit(local_2, "Diverging");
@@ -311,7 +318,7 @@ test(
       const diverged = vgit(local_2, "status");
       assert.strictEqual(
         diverged,
-        "You are on branch 'main'.\nBranch 'main' diverged from 'remoteAlias/main'.\n\nNo changes to commit.",
+        "You are on branch 'main'.\nBranch 'main' diverged from 'remoteAlias/main'.\n\nNo changes to commit.\n",
       );
     } finally {
       fs.rmSync(tempDirectory, { recursive: true, force: true });
@@ -328,6 +335,31 @@ test("Integration(CLI): discover nested group nodes and print full command path.
     assert.match(result, / tag create lightweight/);
     const help = vgit(tempRepo, "tag", "create", "help");
     assert.match(help, / tag create lightweight/);
+  } finally {
+    fs.rmSync(tempRepo, { recursive: true, force: true });
+  }
+});
+
+/* Test error states */
+test("Integration(CLI): nonzero exit code, stderr, and stdout usage.", () => {
+  const tempRepo = fs.mkdtempSync(path.join(os.tmpdir(), "vgit-test-"));
+  try {
+    initializeRepository(tempRepo, tempRepo);
+    function assertError(args: string[]) {
+      const { status: exitCode, stderr, stdout } = spawnVgit(tempRepo, ...args);
+      assert.equal(exitCode, 1);
+      assert.match(stderr, /Error/);
+      assert.equal(stdout, "");
+    }
+
+    // Missing inputs:
+    assertError(["tag", "create", "annotated"]);
+    // Extra inputs:
+    assertError(["branch", "list", "extra"]);
+    // Branch does not exist:
+    assertError(["branch", "delete", "feat/does-not-exist"]);
+    // Tag does not exist:
+    //assertError(["tag", "delete", "my_unexpected_tag"]);
   } finally {
     fs.rmSync(tempRepo, { recursive: true, force: true });
   }

@@ -86,14 +86,6 @@ test("Architecture(CLI): reject invalid command inputs.", () => {
   assert.equal(invalidRef_3.error?.code, "INVALID_INPUT");
 });
 
-test("Architecture(CLI): accept empty strings as input.", () => {
-  const emptyString = getUserInput("tag-create-annotated", [
-    "version_1.0.0",
-    "",
-  ]);
-  assert.equal(emptyString.error, undefined);
-});
-
 test("Architecture(CLI): reject invalid schema order.", () => {
   const duplicateField = ["branchName", "branchName"];
   assert.equal(
@@ -106,6 +98,14 @@ test("Architecture(CLI): reject invalid schema order.", () => {
     cliVerify.isValidSchemaOrder(missingField, "branch-rename").error?.code,
     "INVALID_SCHEMA_ORDER",
   );
+});
+
+test("Architecture(CLI): accept an empty string as valid user input.", () => {
+  const emptyString = getUserInput("tag-create-annotated", [
+    "version_1.0.0",
+    "",
+  ]);
+  assert.equal(emptyString.error, undefined);
 });
 
 test("Architecture(CLI): map CLI positionals using the command input contract.", () => {

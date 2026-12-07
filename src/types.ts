@@ -111,6 +111,7 @@ type TerminalOutput =
   | { type: "heading"; value: string }
   | { type: "list"; style: "indented" | "numbered"; values: string[] }
   | { type: "label-value"; label: string; value: string };
+type LogLevel = "log" | "error";
 
 /* Generic error. */
 type Error = {
@@ -126,6 +127,7 @@ export {
   GitCommand,
   TerminalUIMap,
   TerminalOutput,
+  LogLevel,
   InputOutputContracts,
   InputSchemas,
   EnvironmentContext,

@@ -1,5 +1,6 @@
 import format from "./format.js";
 import {
+  LogLevel,
   TerminalOutput,
   GitCommandID,
   InputOutputContracts as IO,
@@ -50,7 +51,7 @@ export function renderAvailableCommands(commandList: string[]) {
   renderOutputs([...output, commandsOutput]);
 }
 
-export function renderCommandUsage(usage: string) {
+export function renderCommandUsage(usage: string, level?: LogLevel) {
   const commandUsage: TerminalOutput[] = [
     {
       type: "label-value",
@@ -58,7 +59,7 @@ export function renderCommandUsage(usage: string) {
       value: usage,
     },
   ];
-  renderOutputs(commandUsage);
+  renderOutputs(commandUsage, level);
 }
 
 export function renderNewLine() {
@@ -92,45 +93,48 @@ export function renderProgramUsage() {
 }
 
 // Render Tool.
-export function renderOutputs(outputs: TerminalOutput[]) {
+export function renderOutputs(
+  outputs: TerminalOutput[],
+  level: LogLevel = "log",
+) {
   for (const element of outputs) {
     if (element.type === "text" && element.style === "indented") {
-      print.indentedText(element.value);
+      print.indentedText(element.value, level);
     } else if (element.type === "heading" || element.type === "text") {
-      print.text(element.value);
+      print.text(element.value, level);
     } else if (element.type === "list") {
       switch (element.style) {
         case "numbered": {
-          print.numberedList(element.values);
+          print.numberedList(element.values, level);
           break;
         }
         case "indented": {
-          print.indentedList(element.values);
+          print.indentedList(element.values, level);
           break;
         }
       }
     } else if (element.type === "label-value") {
-      print.labelValue(element.label, element.value);
+      print.labelValue(element.label, element.value, level);
     }
   }
 }
 
 // Render Tool.
 const print = {
-  text(message: string) {
-    console.log(message);
+  text(message: string, level: LogLevel) {
+    console[level](message);
   },
-  indentedText(message: string) {
-    console.log(" " + message);
+  indentedText(message: string, level: LogLevel) {
+    console[level](" " + message);
   },
-  numberedList(items: string[]) {
-    console.log(format.numberedList(items, 1));
+  numberedList(items: string[], level: LogLevel) {
+    console[level](format.numberedList(items, 1));
   },
-  indentedList(items: string[]) {
-    console.log(format.indentedList(items, 1));
+  indentedList(items: string[], level: LogLevel) {
+    console[level](format.indentedList(items, 1));
   },
-  labelValue(label: string, value: string) {
-    console.log(label + ": " + value);
+  labelValue(label: string, value: string, level: LogLevel) {
+    console[level](label + ": " + value);
   },
   table() {},
 };
