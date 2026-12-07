@@ -110,32 +110,37 @@ function areValidSchemaOrders(schemaOrders: unknown) {
   }
   for (const id of engineCommandIDs) {
     const order = schemaOrders[id];
-    if (!isArray(order)) {
-      return {
-        error: {
-          code: "INVALID_SCHEMA_ORDER",
-          message: `invalid schema order type. Expected an array. Received: ${typeof order}`,
-        },
-      };
+    const { error: orderError } = isValidSchemaOrder(order, id);
+    if (orderError) {
+      return { error: orderError };
     }
-    if (!order.every((field) => isString(field))) {
-      return {
-        error: {
-          code: "INVALID_SCHEMA_ORDER",
-          message: `invalid schema order field type. Expected every field to be of type string.`,
-        },
-      };
-    }
-    if (
-      !areEquivalentStringArrays(order, Object.keys(engineInputSchemas[id]))
-    ) {
-      return {
-        error: {
-          code: "INVALID_SCHEMA_ORDER",
-          message: `invalid schema order fields. Expected fields to match engine input schemas.`,
-        },
-      };
-    }
+  }
+  return {};
+}
+function isValidSchemaOrder(order: unknown, id: GitCommandID) {
+  if (!isArray(order)) {
+    return {
+      error: {
+        code: "INVALID_SCHEMA_ORDER",
+        message: `invalid schema order type. Expected an array. Received: ${typeof order}`,
+      },
+    };
+  }
+  if (!order.every((field) => isString(field))) {
+    return {
+      error: {
+        code: "INVALID_SCHEMA_ORDER",
+        message: `invalid schema order field type. Expected every field to be of type string.`,
+      },
+    };
+  }
+  if (!areEquivalentStringArrays(order, Object.keys(engineInputSchemas[id]))) {
+    return {
+      error: {
+        code: "INVALID_SCHEMA_ORDER",
+        message: `invalid schema order fields. Expected fields to match engine input schemas.`,
+      },
+    };
   }
   return {};
 }
@@ -174,6 +179,16 @@ export const verify = {
   },
   areValidSchemaOrders(schemaOrders: unknown): { error?: Error } {
     const { error: orderError } = areValidSchemaOrders(schemaOrders);
+    if (orderError) {
+      return { error: orderError };
+    }
+    return {};
+  },
+  isValidSchemaOrder(
+    schemaOrder: unknown,
+    id: GitCommandID,
+  ): { error?: Error } {
+    const { error: orderError } = isValidSchemaOrder(schemaOrder, id);
     if (orderError) {
       return { error: orderError };
     }

@@ -22,7 +22,7 @@ export default function getUserInput<ID extends GitCommandID>(
   }
   //  Transform parameters to user input object:
   const userInput_keyValuePairs = inputFields.map((field, i) =>
-    params[i] ? [field, params[i]] : [field, undefined],
+    typeof params[i] === "string" ? [field, params[i]] : [field, undefined],
   );
   const userInput_object: IO[ID]["input"] = Object.fromEntries(
     userInput_keyValuePairs,

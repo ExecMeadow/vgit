@@ -33,31 +33,53 @@ function areValidInputSchemas(
 
 export const verify = {
   isValidUserInput<ID extends GitCommandID>(
-    input: unknown,
+    userInput: unknown,
     schema: InputSchemas[ID],
   ): { error?: Error } {
-    if (!isObject(input)) {
+    if (!isObject(userInput)) {
       return {
         error: {
           code: "INVALID_INPUT",
-          message: `Invalid input. Expected type object. Received ${typeof input}.`,
+          message: `invalid user input. Expected type object. Received ${typeof userInput}.`,
         },
       };
     }
     const inputFields = Object.keys(schema) as (keyof typeof schema)[];
+    const givenInputFields = Object.keys(userInput);
+
+    // Unexpected fields:
+    const unexpectedFields: string[] = [];
+    for (const field of givenInputFields) {
+      if (!(field in schema)) {
+        unexpectedFields.push(field);
+      }
+    }
+    if (unexpectedFields.length > 0) {
+      return {
+        error: {
+          code: "INVALID_INPUT",
+          message: `invalid user input. Unexpected field: ${unexpectedFields[0]}`,
+        },
+      };
+    }
+
+    // Invalid field input:
     for (const field of inputFields) {
-      if (!hasKeys(input, [field]) && schema[field].isRequired) {
+      if (!hasKeys(userInput, [field]) && schema[field].isRequired) {
         return {
           error: {
             code: "INVALID_INPUT",
-            message: `Invalid input. Missing value for ${String(field)}.`,
+            message: `invalid user input. Missing value for ${String(field)}.`,
           },
         };
-      } else if (field in input && !schema[field].isValid(input[field])) {
+      } else if (
+        field in userInput &&
+        !schema[field].isValid(userInput[field])
+      ) {
         return {
           error: {
             code: "INVALID_INPUT",
-            message: `Invalid input for field ${String(field)}. Received: ${input[field]}`,
+            message: `invalid user input for field ${String(field)}. Received: ${userInput[field]}`,
           },
         };
       }

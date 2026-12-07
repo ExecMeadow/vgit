@@ -1,10 +1,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
+import { verify as engineVerify } from "../src/engine/validation.js";
 import { verify as cliVerify } from "../src/cli/validation.js";
 import { verify as uiVerify } from "../src/terminal-ui/validation.js";
 import getUserInput from "../src/cli/getUserInput.js";
 import terminalUIMap from "../src/terminal-ui/terminalUIMap.js";
+
+test("Architecture(engine): reject unknown input fields.", () => {
+  const inputSchema = { branchName: { isRequired: true, isValid: () => true } };
+  const result = engineVerify.isValidUserInput(
+    { branchName: "feat", unexpectedField: "123" },
+    inputSchema,
+  );
+  assert.equal(result.error?.code, "INVALID_INPUT");
+});
 
 test("Architecture(CLI): reject duplicate command IDs across domains.", () => {
   const malformedLeaf = (id: string) => ({
@@ -51,6 +61,50 @@ test("Architecture(CLI): reject malformed nested command nodes.", () => {
   assert.equal(
     cliVerify.isValidCommandTree(tree).error?.code,
     "INVALID_COMMAND",
+  );
+});
+
+test("Architecture(CLI): reject invalid command inputs.", () => {
+  // Extra arguments:
+  const extraArgs_1 = getUserInput("branch-list", ["some", "extra", "args"]);
+  const extraArgs_2 = getUserInput("branch-rename", ["old", "new", "extra"]);
+  assert.equal(extraArgs_1.error?.code, "INVALID_INPUT");
+  assert.equal(extraArgs_2.error?.code, "INVALID_INPUT");
+
+  // Missing arguments:
+  const missingArgs_1 = getUserInput("branch-create", []);
+  const missingArgs_2 = getUserInput("branch-rename", ["old"]);
+  assert.equal(missingArgs_1.error?.code, "INVALID_INPUT");
+  assert.equal(missingArgs_2.error?.code, "INVALID_INPUT");
+
+  // Invalid ref names:
+  const invalidRef_1 = getUserInput("branch-create", ["HEAD"]);
+  const invalidRef_2 = getUserInput("branch-create", ["bad..name"]);
+  const invalidRef_3 = getUserInput("branch-create", ["-name"]);
+  assert.equal(invalidRef_1.error?.code, "INVALID_INPUT");
+  assert.equal(invalidRef_2.error?.code, "INVALID_INPUT");
+  assert.equal(invalidRef_3.error?.code, "INVALID_INPUT");
+});
+
+test("Architecture(CLI): accept empty strings as input.", () => {
+  const emptyString = getUserInput("tag-create-annotated", [
+    "version_1.0.0",
+    "",
+  ]);
+  assert.equal(emptyString.error, undefined);
+});
+
+test("Architecture(CLI): reject invalid schema order.", () => {
+  const duplicateField = ["branchName", "branchName"];
+  assert.equal(
+    cliVerify.isValidSchemaOrder(duplicateField, "branch-create").error?.code,
+    "INVALID_SCHEMA_ORDER",
+  );
+
+  const missingField = ["currentBranchName"];
+  assert.equal(
+    cliVerify.isValidSchemaOrder(missingField, "branch-rename").error?.code,
+    "INVALID_SCHEMA_ORDER",
   );
 });
 
