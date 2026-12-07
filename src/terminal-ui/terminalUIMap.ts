@@ -122,6 +122,17 @@ const terminalUIMap: TerminalUIMap = {
       ];
     },
   },
+  "tag-delete": {
+    present: (commandOutput: IO["tag-delete"]["output"]) => {
+      const { deletedTagName, oid } = commandOutput;
+      return [
+        {
+          type: "text",
+          value: `Deleted tag '${deletedTagName}' (was ${oid}).`,
+        },
+      ];
+    },
+  },
   status: {
     present: (commandOutput: IO["status"]["output"]) => {
       const { headStatus, upToDateStatus, workingTreeStatus } = commandOutput;

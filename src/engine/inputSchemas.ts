@@ -83,6 +83,12 @@ const inputSchemas: InputSchemas = {
       isValid: isValidTagMessage,
     },
   },
+  "tag-delete": {
+    tagName: {
+      isRequired: true,
+      isValid: isValidRefName,
+    },
+  },
   status: {},
 };
 export default inputSchemas;

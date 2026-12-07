@@ -65,7 +65,12 @@ const commandTree: CLICommandTree = {
         usage: `${program} tag create annotated <tag-name> <tag-message>`,
       },
     },
-    //delete: {},
+    delete: {
+      type: "command",
+      id: "tag-delete",
+      description: "delete a tag",
+      usage: `${program} tag delete <tag-name>`,
+    },
     //show: {},
   },
   status: {

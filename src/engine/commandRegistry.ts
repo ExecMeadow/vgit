@@ -99,19 +99,9 @@ const gitCommandRegistry: { [ID in GitCommandID]: GitCommand<ID> } = {
     const { fs, dir } = context;
     const { branchName: givenBranchName } = commandInput;
     try {
+      // Check that branch exists:
       const branchList = await git.listBranches({ fs, dir });
-      // if branch exists, delete it.
-      if (branchList.includes(givenBranchName)) {
-        const oid = await git.resolveRef({
-          fs,
-          dir,
-          ref: `refs/heads/${givenBranchName}`,
-        });
-        await git.deleteBranch({ fs, dir, ref: givenBranchName });
-        return {
-          data: { deletedBranchName: givenBranchName, oid: oid.slice(0, 7) },
-        };
-      } else {
+      if (!branchList.includes(givenBranchName)) {
         return {
           error: {
             code: "FAILED_EXECUTION",
@@ -119,6 +109,16 @@ const gitCommandRegistry: { [ID in GitCommandID]: GitCommand<ID> } = {
           },
         };
       }
+      // Delete branch:
+      const oid = await git.resolveRef({
+        fs,
+        dir,
+        ref: `refs/heads/${givenBranchName}`,
+      });
+      await git.deleteBranch({ fs, dir, ref: givenBranchName });
+      return {
+        data: { deletedBranchName: givenBranchName, oid: oid.slice(0, 7) },
+      };
     } catch (err: unknown) {
       return { error: { code: "FAILED_EXECUTION", message: `${err}` } };
     }
@@ -130,14 +130,9 @@ const gitCommandRegistry: { [ID in GitCommandID]: GitCommand<ID> } = {
     const { fs, dir } = context;
     const { branchName: givenBranchName } = commandInput;
     try {
+      // Check that branch exists:
       const branchList = await git.listBranches({ fs, dir });
-      // if branch exists, switch to it.
-      if (branchList.includes(givenBranchName)) {
-        await git.checkout({ fs, dir, ref: givenBranchName });
-        return {
-          data: { switchedToBranchName: givenBranchName },
-        };
-      } else {
+      if (!branchList.includes(givenBranchName)) {
         return {
           error: {
             code: "FAILED_EXECUTION",
@@ -145,6 +140,11 @@ const gitCommandRegistry: { [ID in GitCommandID]: GitCommand<ID> } = {
           },
         };
       }
+      // Rename branch:
+      await git.checkout({ fs, dir, ref: givenBranchName });
+      return {
+        data: { switchedToBranchName: givenBranchName },
+      };
     } catch (err: unknown) {
       return { error: { code: "FAILED_EXECUTION", message: `${err}` } };
     }
@@ -157,18 +157,8 @@ const gitCommandRegistry: { [ID in GitCommandID]: GitCommand<ID> } = {
     const { currentBranchName, newBranchName } = commandInput;
     try {
       const branchList = await git.listBranches({ fs, dir });
-      // if branch exists, rename it.
-      if (branchList.includes(currentBranchName)) {
-        await git.renameBranch({
-          fs,
-          dir,
-          ref: newBranchName,
-          oldref: currentBranchName,
-        });
-        return {
-          data: { originalBranchName: currentBranchName, newBranchName },
-        };
-      } else {
+      // Check that branch exists:
+      if (!branchList.includes(currentBranchName)) {
         return {
           error: {
             code: "FAILED_EXECUTION",
@@ -176,6 +166,16 @@ const gitCommandRegistry: { [ID in GitCommandID]: GitCommand<ID> } = {
           },
         };
       }
+      // Rename branch:
+      await git.renameBranch({
+        fs,
+        dir,
+        ref: newBranchName,
+        oldref: currentBranchName,
+      });
+      return {
+        data: { originalBranchName: currentBranchName, newBranchName },
+      };
     } catch (err: unknown) {
       return { error: { code: "FAILED_EXECUTION", message: `${err}` } };
     }
@@ -240,6 +240,34 @@ const gitCommandRegistry: { [ID in GitCommandID]: GitCommand<ID> } = {
           createdTagName: givenTagName,
           createdTagMessage: givenTagMessage,
         },
+      };
+    } catch (err: unknown) {
+      return { error: { code: "FAILED_EXECUTION", message: `${err}` } };
+    }
+  },
+  "tag-delete": async (commandInput, context) => {
+    const { fs, dir } = context;
+    const { tagName: givenTagName } = commandInput;
+    try {
+      // Check that tag exists:
+      const tagList = await git.listTags({ fs, dir });
+      if (!tagList.includes(givenTagName)) {
+        return {
+          error: {
+            code: "FAILED_EXECUTION",
+            message: `Tag '${givenTagName}' does not exist.`,
+          },
+        };
+      }
+      // Delete tag:
+      const oid = await git.resolveRef({
+        fs,
+        dir,
+        ref: `refs/tags/${givenTagName}`,
+      });
+      await git.deleteTag({ fs, dir, ref: givenTagName });
+      return {
+        data: { deletedTagName: givenTagName, oid: oid.slice(0, 7) },
       };
     } catch (err: unknown) {
       return { error: { code: "FAILED_EXECUTION", message: `${err}` } };

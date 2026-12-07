@@ -59,6 +59,10 @@ type InputOutputContracts = {
     input: { tagName: string; tagMessage: string };
     output: { createdTagName: string; createdTagMessage: string };
   };
+  "tag-delete": {
+    input: { tagName: string };
+    output: { deletedTagName: string; oid: string };
+  };
   status: {
     input: { [k in string]: never };
     output: {
