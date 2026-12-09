@@ -73,6 +73,19 @@ const commandTree: CLICommandTree = {
     },
     //show: {},
   },
+  stash: {
+    type: "domain",
+    description: "manage stashes",
+    list: {
+      type: "command",
+      id: "stash-list",
+      description: "list stashes",
+      usage: `${program} stash list`,
+    },
+    //create: {},
+    //delete: {},
+    //apply: {},
+  },
   status: {
     type: "command",
     id: "status",
@@ -80,13 +93,5 @@ const commandTree: CLICommandTree = {
       "display head status, up to date status, and working tree status",
     usage: "vgit status",
   },
-  /*
-  stash: {
-    list: {},
-    create: {},
-    delete: {},
-    apply: {},
-  },
- */
 };
 export default commandTree;

@@ -273,7 +273,41 @@ const gitCommandRegistry: { [ID in GitCommandID]: GitCommand<ID> } = {
       return { error: { code: "FAILED_EXECUTION", message: `${err}` } };
     }
   },
-
+  /* Stash */
+  "stash-list": async (commandInput, context) => {
+    const { fs, dir } = context;
+    try {
+      // Isomorphic-git: JSDocs bug. Use 'as unknown as string[]' until bug is fixed.
+      const stashList = (await git.stash({
+        fs,
+        dir,
+        op: "list",
+      })) as unknown as string[];
+      const parsedList: IO["stash-list"]["output"]["stashList"] = [];
+      for (const stash of stashList) {
+        const regex = /^stash@\{(\d+)\}: (?:WIP on|On) (.+?): (.*)$/;
+        const matches = stash.match(regex);
+        if (matches) {
+          const index = Number(matches[1]);
+          const branch = matches[2]
+            ? { kind: "attached" as const, name: matches[2] }
+            : { kind: "detached" as const };
+          const message = matches[3];
+          parsedList.push({ index, branch, message });
+        } else {
+          const fallbackMatches = stash.match(/^stash@\{(\d+)}: (.*)$/);
+          if (fallbackMatches) {
+            const index = Number(fallbackMatches[1]);
+            const message = fallbackMatches[2];
+            parsedList.push({ index, message });
+          }
+        }
+      }
+      return { data: { stashList: parsedList } };
+    } catch (err: unknown) {
+      return { error: { code: "FAILED_GIT_COMMAND", message: `${err}` } };
+    }
+  },
   /* Status */
   status: async (commandInput, context) => {
     const { fs, dir } = context;

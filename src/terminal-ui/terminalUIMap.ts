@@ -133,6 +133,46 @@ const terminalUIMap: TerminalUIMap = {
       ];
     },
   },
+  "stash-list": {
+    present: (commandOutput: IO["stash-list"]["output"]) => {
+      const { stashList } = commandOutput;
+      const output: TerminalOutput[] = [
+        { type: "heading", value: "Stashes:" },
+        {
+          type: "text",
+          style: "indented",
+          value: `${stashList.length} stash${isPlural(stashList) ? "es" : ""} found.`,
+        },
+      ];
+      if (stashList.length > 0) {
+        const values: string[] = [];
+        for (const { index, branch, message } of stashList) {
+          if (branch && branch.kind === "attached") {
+            values.push(
+              "Stash index " +
+                index +
+                " from branch: '" +
+                branch.name +
+                "'. Message: " +
+                message,
+            );
+          } else if (branch && branch.kind === "detached") {
+            values.push(
+              "Stash index " +
+                index +
+                " from detached HEAD. Message: " +
+                message,
+            );
+          } else {
+            values.push("Stash index " + index + ". Message: " + message);
+          }
+        }
+        output.push({ type: "list", style: "indented", values });
+      }
+      return output;
+    },
+  },
+
   status: {
     present: (commandOutput: IO["status"]["output"]) => {
       const { headStatus, upToDateStatus, workingTreeStatus } = commandOutput;

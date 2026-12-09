@@ -15,8 +15,10 @@ import renderCommandResponse, {
 } from "./terminal-ui/render.js";
 import fs from "node:fs";
 
+import { verify as engineVerify } from "./engine/validation.js";
 import { verify as cliVerify } from "./cli/validation.js";
 import { verify as uiVerify } from "./terminal-ui/validation.js";
+import inputSchemas from "./engine/inputSchemas.js";
 import commandTree from "./cli/commandTree.js";
 import inputSchemaOrders from "./cli/inputSchemaOrders.js";
 import terminalUIMap from "./terminal-ui/terminalUIMap.js";
@@ -31,17 +33,22 @@ function handleInputError(error: Error, usage: string) {
   process.exit(1);
 }
 
+// Validate engine input schemas.
+const { error: schemaError } = engineVerify.areValidInputSchemas(inputSchemas);
+if (schemaError) {
+  handleError(schemaError, "invalid input schema. ");
+}
 // Validate command tree.
 const { error: treeError } = cliVerify.isValidCommandTree(commandTree);
 if (treeError) {
   handleError(treeError, "invalid command tree. ");
 }
-// validate input schema orders.
+// Validate CLI input schema orders.
 const { error: orderError } = cliVerify.areValidSchemaOrders(inputSchemaOrders);
 if (orderError) {
   handleError(orderError, "invalid schema orders. ");
 }
-// validate terminal UI map.
+// Validate terminal UI map.
 const { error: uiError } = uiVerify.isValidTerminalUIMap(terminalUIMap);
 if (uiError) {
   handleError(uiError, "invalid terminal UI map. ");

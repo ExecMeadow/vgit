@@ -63,6 +63,16 @@ type InputOutputContracts = {
     input: { tagName: string };
     output: { deletedTagName: string; oid: string };
   };
+  "stash-list": {
+    input: { [k in string]: never };
+    output: {
+      stashList: {
+        index: number;
+        branch?: { kind: "attached"; name: string } | { kind: "detached" };
+        message: string;
+      }[];
+    };
+  };
   status: {
     input: { [k in string]: never };
     output: {

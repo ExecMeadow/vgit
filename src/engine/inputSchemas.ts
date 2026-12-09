@@ -89,6 +89,7 @@ const inputSchemas: InputSchemas = {
       isValid: isValidRefName,
     },
   },
+  "stash-list": {},
   status: {},
 };
 export default inputSchemas;
