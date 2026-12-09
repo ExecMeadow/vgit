@@ -26,6 +26,24 @@ const git = (cwd: string, ...args: string[]) => {
     stdio: ["ignore", "pipe", "pipe"],
   }).trim();
 };
+function gitStash(repo: string, message?: string) {
+  if (message) {
+    git(repo, "stash", "-m", message);
+  } else {
+    git(repo, "stash");
+  }
+}
+function gitStashCreate(repo: string) {
+  const oid = git(repo, "stash", "create");
+  return oid;
+}
+function gitStashStore(repo: string, oid: string, message?: string) {
+  if (message) {
+    git(repo, "stash", "store", "-m", message, oid);
+  } else {
+    git(repo, "stash", "store", oid);
+  }
+}
 function getTagMessage(repo: string, ref: string) {
   const tag = git(repo, "cat-file", "-p", ref).split("\n");
   const message = tag[tag.length - 1];
@@ -169,8 +187,8 @@ test("Integration(tag): list, and create tags.", { skip }, () => {
     initializeRepository(tempRepo, tempRepo);
     configureUser(tempRepo);
     // List tags.
-    const initialList = vgit(tempRepo, "tag", "list");
-    assert.strictEqual(initialList, "Tags:\n 0 tags found.\n");
+    const emptyList = vgit(tempRepo, "tag", "list");
+    assert.strictEqual(emptyList, "Tags:\n 0 tags found.\n");
     createEmptyCommit(tempRepo);
     // Create lightweight tag.
     const resultOfCreate = vgit(
@@ -225,6 +243,65 @@ test("Integration(tag): list, and create tags.", { skip }, () => {
     assert.strictEqual(
       listAfterDelete,
       "Tags:\n 1 tag found.\n test-tag-annotated\n",
+    );
+  } finally {
+    fs.rmSync(tempRepo, { recursive: true, force: true });
+  }
+});
+
+/* Test stash commands. */
+test("Integration(stash): list.", { skip }, () => {
+  const tempRepo = fs.mkdtempSync(path.join(os.tmpdir(), "vgit-test-"));
+  try {
+    initializeRepository(tempRepo, tempRepo);
+    configureUser(tempRepo);
+    createEmptyCommit(tempRepo);
+
+    // List empty stash.
+    const emptyList = vgit(tempRepo, "stash", "list");
+    assert.strictEqual(emptyList, "Stashes:\n 0 stashes found.\n");
+    let expectedOutput: string = "";
+
+    // Stash without a message.
+    writeToFile(tempRepo, "fileA.txt", "Fix: A.");
+    stageFile(tempRepo, "fileA.txt");
+    gitStash(tempRepo);
+    expectedOutput =
+      " Stash index 3 from branch: 'main'. Message: [0-9a-f]{7} Empty commit";
+
+    // Stash with a message.
+    writeToFile(tempRepo, "fileB.txt", "Refactor: B.");
+    stageFile(tempRepo, "fileB.txt");
+    gitStash(tempRepo, "Authenticate user input.");
+    expectedOutput =
+      " Stash index 2 from branch: 'main'. Message: Authenticate user input.\n" +
+      expectedOutput;
+
+    // Stash create.
+    writeToFile(tempRepo, "fileC.txt", "Chore: C.");
+    stageFile(tempRepo, "fileC.txt");
+    const oid_C = gitStashCreate(tempRepo);
+    // Store without message
+    gitStashStore(tempRepo, oid_C);
+    expectedOutput =
+      ' Stash index 1. Message: Created via "git stash store".\n' +
+      expectedOutput;
+
+    // Stash create.
+    writeToFile(tempRepo, "fileD.txt", "Feature: D.");
+    stageFile(tempRepo, "fileD.txt");
+    const oid_D = gitStashCreate(tempRepo);
+    // Store with message:
+    gitStashStore(tempRepo, oid_D, "Implement new command: a b c.");
+    expectedOutput =
+      " Stash index 0. Message: Implement new command: a b c.\n" +
+      expectedOutput;
+
+    // List diverse stash.
+    const diverseList = vgit(tempRepo, "stash", "list");
+    assert.match(
+      diverseList,
+      new RegExp("Stashes:\n 4 stashes found.\n" + expectedOutput),
     );
   } finally {
     fs.rmSync(tempRepo, { recursive: true, force: true });
