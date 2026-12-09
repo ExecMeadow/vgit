@@ -180,6 +180,65 @@ test(
   },
 );
 
+/* Test edge cases of branch commands */
+test("Integration(branch): edge cases.", { skip }, () => {
+  const tempRepo = fs.mkdtempSync(path.join(os.tmpdir(), "vgit-test-"));
+  try {
+    initializeRepository(tempRepo, tempRepo);
+    configureUser(tempRepo);
+    createEmptyCommit(tempRepo);
+
+    function assertError({
+      status,
+      stdout,
+    }: {
+      status: number | null;
+      stdout: string;
+    }) {
+      assert.equal(status, 1);
+      assert.equal(stdout, "");
+    }
+
+    // Delete a branch that does not exist:
+    const resultOfDelete_DNE = spawnVgit(
+      tempRepo,
+      "branch",
+      "delete",
+      "feat/does-not-exist",
+    );
+    assert.match(
+      resultOfDelete_DNE.stderr,
+      /Branch 'feat\/does-not-exist' does not exist.\n$/,
+    );
+    assertError(resultOfDelete_DNE);
+
+    // Delete the currently checked out branch.
+    const resultOfDelete = spawnVgit(tempRepo, "branch", "delete", "main");
+    assert.match(
+      resultOfDelete.stderr,
+      /Cannot delete a checked out branch. You are currently on branch: 'main'.\n$/,
+    );
+    assertError(resultOfDelete);
+
+    // Rename a branch to an already existing name.
+    vgit(tempRepo, "branch", "create", "test-branch");
+    const resultOfRename = spawnVgit(
+      tempRepo,
+      "branch",
+      "rename",
+      "main",
+      "test-branch",
+    );
+    assert.match(
+      resultOfRename.stderr,
+      /Branch name 'test-branch' is already in use.\n$/,
+    );
+    assertError(resultOfRename);
+  } finally {
+    fs.rmSync(tempRepo, { recursive: true, force: true });
+  }
+});
+
 /* Test tag commands. */
 test("Integration(tag): list, and create tags.", { skip }, () => {
   const tempRepo = fs.mkdtempSync(path.join(os.tmpdir(), "vgit-test-"));
@@ -244,6 +303,49 @@ test("Integration(tag): list, and create tags.", { skip }, () => {
       listAfterDelete,
       "Tags:\n 1 tag found.\n test-tag-annotated\n",
     );
+  } finally {
+    fs.rmSync(tempRepo, { recursive: true, force: true });
+  }
+});
+
+/* Test edge cases of tag commands */
+test("Integration(tag): edge cases.", { skip }, () => {
+  const tempRepo = fs.mkdtempSync(path.join(os.tmpdir(), "vgit-test-"));
+  try {
+    initializeRepository(tempRepo, tempRepo);
+    configureUser(tempRepo);
+    createEmptyCommit(tempRepo);
+
+    function assertError({
+      status,
+      stdout,
+    }: {
+      status: number | null;
+      stdout: string;
+    }) {
+      assert.equal(status, 1);
+      assert.equal(stdout, "");
+    }
+
+    // Delete a tag that does not exist:
+    const resultOfDelete_DNE = spawnVgit(tempRepo, "tag", "delete", "tag_DNE");
+    assert.match(resultOfDelete_DNE.stderr, /Tag 'tag_DNE' does not exist.\n$/);
+    assertError(resultOfDelete_DNE);
+
+    // Create a tag whose name already exists:
+    spawnVgit(tempRepo, "tag", "create", "lightweight", "tagA");
+    const resultOfCreate = spawnVgit(
+      tempRepo,
+      "tag",
+      "create",
+      "lightweight",
+      "tagA",
+    );
+    assert.match(
+      resultOfCreate.stderr,
+      /Tag name 'tagA' is already in use.\n$/,
+    );
+    assertError(resultOfCreate);
   } finally {
     fs.rmSync(tempRepo, { recursive: true, force: true });
   }
@@ -434,26 +536,38 @@ test("Integration(CLI): discover nested group nodes and print full command path.
   }
 });
 
-/* Test error states */
-test("Integration(CLI): nonzero exit code, stderr, and stdout usage.", () => {
+/* Test CLI edge cases */
+test("Integration(CLI): edge cases.", () => {
   const tempRepo = fs.mkdtempSync(path.join(os.tmpdir(), "vgit-test-"));
   try {
     initializeRepository(tempRepo, tempRepo);
-    function assertError(args: string[]) {
-      const { status: exitCode, stderr, stdout } = spawnVgit(tempRepo, ...args);
-      assert.equal(exitCode, 1);
-      assert.match(stderr, /Error/);
+
+    function assertError({
+      status,
+      stdout,
+    }: {
+      status: number | null;
+      stdout: string;
+    }) {
+      assert.equal(status, 1);
       assert.equal(stdout, "");
     }
 
-    // Missing inputs:
-    assertError(["tag", "create", "annotated"]);
-    // Extra inputs:
-    assertError(["branch", "list", "extra"]);
-    // Branch does not exist:
-    assertError(["branch", "delete", "feat/does-not-exist"]);
-    // Tag does not exist:
-    assertError(["tag", "delete", "my_unexpected_tag"]);
+    // Run with missing inputs:
+    const missingInputs = spawnVgit(tempRepo, "tag", "create", "annotated");
+    assert.match(
+      missingInputs.stderr,
+      /^Error: invalid user input. Missing input value for field: 'tagName'.\nUsage: vgit tag create annotated <tag-name> <tag-message>\n$/,
+    );
+    assertError(missingInputs);
+
+    // Run with extra inputs:
+    const extraInputs = spawnVgit(tempRepo, "branch", "list", "extra");
+    assert.match(
+      extraInputs.stderr,
+      /^Error: invalid number of arguments. Input cannot exceed 0 arguments.\nUsage: vgit branch list\n$/,
+    );
+    assertError(extraInputs);
   } finally {
     fs.rmSync(tempRepo, { recursive: true, force: true });
   }

@@ -65,11 +65,14 @@ export const verify = {
 
     // Invalid field input:
     for (const field of inputFields) {
-      if (!hasKeys(userInput, [field]) && schema[field].isRequired) {
+      const missingInputForRequiredField =
+        (!hasKeys(userInput, [field]) || userInput[field] === undefined) &&
+        schema[field].isRequired;
+      if (missingInputForRequiredField) {
         return {
           error: {
             code: "INVALID_INPUT",
-            message: `invalid user input. Missing value for ${String(field)}.`,
+            message: `invalid user input. Missing input value for field: '${String(field)}'.`,
           },
         };
       } else if (

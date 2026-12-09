@@ -109,6 +109,21 @@ const gitCommandRegistry: { [ID in GitCommandID]: GitCommand<ID> } = {
           },
         };
       }
+      // Check that we are not deleting the current branch:
+      const currentBranch = await git.currentBranch({
+        fs,
+        dir,
+        test: true,
+        fullname: false,
+      });
+      if (currentBranch === givenBranchName) {
+        return {
+          error: {
+            code: "FAILED_EXECUTION",
+            message: `Cannot delete a checked out branch. You are currently on branch: '${givenBranchName}'.`,
+          },
+        };
+      }
       // Delete branch:
       const oid = await git.resolveRef({
         fs,
@@ -157,12 +172,21 @@ const gitCommandRegistry: { [ID in GitCommandID]: GitCommand<ID> } = {
     const { currentBranchName, newBranchName } = commandInput;
     try {
       const branchList = await git.listBranches({ fs, dir });
-      // Check that branch exists:
+      // Check that the current branch exists:
       if (!branchList.includes(currentBranchName)) {
         return {
           error: {
             code: "FAILED_EXECUTION",
             message: `Branch '${currentBranchName}' does not exist.`,
+          },
+        };
+      }
+      // Check that the new branch name does not already exist:
+      if (branchList.includes(newBranchName)) {
+        return {
+          error: {
+            code: "FAILED_EXECUTION",
+            message: `Branch name '${newBranchName}' is already in use.`,
           },
         };
       }
@@ -210,6 +234,16 @@ const gitCommandRegistry: { [ID in GitCommandID]: GitCommand<ID> } = {
           },
         };
       }
+      // Check that tag name does not already exist:
+      const tagList = await git.listTags({ fs, dir });
+      if (tagList.includes(givenTagName)) {
+        return {
+          error: {
+            code: "FAILED_EXECUTION",
+            message: `Tag name '${givenTagName}' is already in use.`,
+          },
+        };
+      }
       await git.tag({ fs, dir, ref: givenTagName });
       return { data: { createdTagName: givenTagName } };
     } catch (err: unknown) {
@@ -226,6 +260,16 @@ const gitCommandRegistry: { [ID in GitCommandID]: GitCommand<ID> } = {
           error: {
             code: "FAILED_EXECUTION",
             message: `Failed to create tag '${givenTagName}'. ${initError.message}`,
+          },
+        };
+      }
+      // Check that tag name does not already exist:
+      const tagList = await git.listTags({ fs, dir });
+      if (tagList.includes(givenTagName)) {
+        return {
+          error: {
+            code: "FAILED_EXECUTION",
+            message: `Tag name '${givenTagName}' is already in use.`,
           },
         };
       }
