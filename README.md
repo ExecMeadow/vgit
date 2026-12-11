@@ -17,7 +17,7 @@ The terminal output does not rely on color alone.
 
 ## Available Commands
 
-Currently, there are 11 available commands:
+Currently, there are 12 available commands:
 
 - status
 - branch list
@@ -29,6 +29,7 @@ Currently, there are 11 available commands:
 - tag create lightweight <tag-name>
 - tag create annotated <tag-name> <tag-message>
 - tag delete <tag-name>
+- tag show <tag-name>
 - stash list
 
 To discover commands, simply run the program without any arguments.

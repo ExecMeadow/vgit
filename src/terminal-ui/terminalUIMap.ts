@@ -16,6 +16,10 @@ export function getTerminalUI<ID extends GitCommandID>(
   return { ui: terminalUIMap[id].present(commandOutput) };
 }
 
+function trimOID(oid: string) {
+  return oid.slice(0, 7);
+}
+
 // UI Map: command-id maps to terminal UI.
 const terminalUIMap: TerminalUIMap = {
   "branch-list": {
@@ -56,7 +60,7 @@ const terminalUIMap: TerminalUIMap = {
       return [
         {
           type: "text",
-          value: `Deleted branch '${deletedBranchName}' (was ${oid}).`,
+          value: `Deleted branch '${deletedBranchName}' (was ${trimOID(oid)}).`,
         },
       ];
     },
@@ -128,9 +132,47 @@ const terminalUIMap: TerminalUIMap = {
       return [
         {
           type: "text",
-          value: `Deleted tag '${deletedTagName}' (was ${oid}).`,
+          value: `Deleted tag '${deletedTagName}' (was ${trimOID(oid)}).`,
         },
       ];
+    },
+  },
+  "tag-show": {
+    present: (commandOutput: IO["tag-show"]["output"]) => {
+      const { tag } = commandOutput;
+      const { name: tagName, kind: tagType, target } = tag;
+      const output: TerminalOutput[] = [
+        {
+          type: "text",
+          value: "Tag: '" + tagName + "', type: '" + tagType + "'.",
+        },
+        {
+          type: "text",
+          value:
+            "Target: '" + target.type + "', ID: '" + trimOID(target.oid) + "'.",
+        },
+      ];
+      if ("annotation" in commandOutput) {
+        const { annotation } = commandOutput;
+        const { message, timestamp, tagger } = annotation;
+        // multiply timestamp by 1000 to go from seconds to milliseconds
+        const timestampDate = new Date(timestamp * 1000);
+        output.push({
+          type: "text",
+          value:
+            "Tagger: '" + tagger.name + "', email: '" + tagger.email + "'.",
+        });
+        output.push({ type: "text", value: "" });
+        output.push({ type: "heading", value: "Message:" });
+        output.push({ type: "text", style: "indented", value: message.trim() });
+        output.push({ type: "text", value: "" });
+        output.push({
+          type: "label-value",
+          label: "Timestamp",
+          value: "'" + timestampDate.toLocaleString() + "'.",
+        });
+      }
+      return output;
     },
   },
   "stash-list": {
@@ -172,7 +214,6 @@ const terminalUIMap: TerminalUIMap = {
       return output;
     },
   },
-
   status: {
     present: (commandOutput: IO["status"]["output"]) => {
       const { headStatus, upToDateStatus, workingTreeStatus } = commandOutput;
@@ -181,7 +222,7 @@ const terminalUIMap: TerminalUIMap = {
       if (headStatus.kind === "detached") {
         outputs.push({
           type: "text",
-          value: `You are detached on commit ${headStatus.oid}.`,
+          value: `You are detached on commit ${trimOID(headStatus.oid)}.`,
         });
       } else if (headStatus.kind === "attached") {
         outputs.push({

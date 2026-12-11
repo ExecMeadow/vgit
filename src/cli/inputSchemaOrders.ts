@@ -10,6 +10,7 @@ const inputSchemasOrder: InputSchemasOrder = {
   "tag-create-lightweight": ["tagName"],
   "tag-create-annotated": ["tagName", "tagMessage"],
   "tag-delete": ["tagName"],
+  "tag-show": ["tagName"],
   "stash-list": [],
   status: [],
 };

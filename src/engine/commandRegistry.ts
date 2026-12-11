@@ -132,7 +132,7 @@ const gitCommandRegistry: { [ID in GitCommandID]: GitCommand<ID> } = {
       });
       await git.deleteBranch({ fs, dir, ref: givenBranchName });
       return {
-        data: { deletedBranchName: givenBranchName, oid: oid.slice(0, 7) },
+        data: { deletedBranchName: givenBranchName, oid },
       };
     } catch (err: unknown) {
       return { error: { code: "FAILED_EXECUTION", message: `${err}` } };
@@ -311,8 +311,69 @@ const gitCommandRegistry: { [ID in GitCommandID]: GitCommand<ID> } = {
       });
       await git.deleteTag({ fs, dir, ref: givenTagName });
       return {
-        data: { deletedTagName: givenTagName, oid: oid.slice(0, 7) },
+        data: { deletedTagName: givenTagName, oid },
       };
+    } catch (err: unknown) {
+      return { error: { code: "FAILED_EXECUTION", message: `${err}` } };
+    }
+  },
+  "tag-show": async (commandInput, context) => {
+    const { fs, dir } = context;
+    const { tagName: givenTagName } = commandInput;
+    try {
+      // Check that tag exists:
+      const tagList = await git.listTags({ fs, dir });
+      if (!tagList.includes(givenTagName)) {
+        return {
+          error: {
+            code: "FAILED_EXECUTION",
+            message: `Tag '${givenTagName}' does not exist.`,
+          },
+        };
+      }
+      // Show tag:
+      const tag_oid = await git.resolveRef({
+        fs,
+        dir,
+        ref: `refs/tags/${givenTagName}`,
+      });
+      const tag_metadata = await git.readObject({
+        fs,
+        dir,
+        oid: tag_oid,
+        format: "parsed",
+      });
+      if (tag_metadata.type === "tag" && tag_metadata.format === "parsed") {
+        // Annotated tag.
+        const { type, object: oid, message, tagger } = tag_metadata.object;
+        const { name, email, timestamp } = tagger;
+        return {
+          data: {
+            tag: {
+              kind: "annotated",
+              name: givenTagName,
+              target: { type, oid },
+            },
+            annotation: {
+              message,
+              timestamp,
+              tagger: { name, email },
+            },
+          },
+        };
+      } else {
+        const { type, oid } = tag_metadata;
+        // Lightweight tag.
+        return {
+          data: {
+            tag: {
+              kind: "lightweight",
+              name: givenTagName,
+              target: { type, oid },
+            },
+          },
+        };
+      }
     } catch (err: unknown) {
       return { error: { code: "FAILED_EXECUTION", message: `${err}` } };
     }
@@ -329,8 +390,10 @@ const gitCommandRegistry: { [ID in GitCommandID]: GitCommand<ID> } = {
       })) as unknown as string[];
       const parsedList: IO["stash-list"]["output"]["stashList"] = [];
       for (const stash of stashList) {
-        const regex = /^stash@\{(\d+)\}: (?:WIP on|On) (.+?): (.*)$/;
-        const matches = stash.match(regex);
+        const matches = stash.match(
+          /^stash@\{(\d+)\}: (?:WIP on|On) (.+?): (.*)$/,
+        );
+        const fallbackMatches = stash.match(/^stash@\{(\d+)}: (.*)$/);
         if (matches) {
           const index = Number(matches[1]);
           const branch = matches[2]
@@ -338,13 +401,17 @@ const gitCommandRegistry: { [ID in GitCommandID]: GitCommand<ID> } = {
             : { kind: "detached" as const };
           const message = matches[3];
           parsedList.push({ index, branch, message });
+        } else if (fallbackMatches) {
+          const index = Number(fallbackMatches[1]);
+          const message = fallbackMatches[2];
+          parsedList.push({ index, message });
         } else {
-          const fallbackMatches = stash.match(/^stash@\{(\d+)}: (.*)$/);
-          if (fallbackMatches) {
-            const index = Number(fallbackMatches[1]);
-            const message = fallbackMatches[2];
-            parsedList.push({ index, message });
-          }
+          return {
+            error: {
+              code: "FAILED_EXECUTION",
+              message: "Unexpected format: " + stash,
+            },
+          };
         }
       }
       return { data: { stashList: parsedList } };
@@ -368,8 +435,8 @@ const gitCommandRegistry: { [ID in GitCommandID]: GitCommand<ID> } = {
       if (branchList.length > 0) {
         const oid = await git.resolveRef({ fs, dir, ref: "HEAD" });
         return branchName
-          ? { kind: "attached" as const, branchName, oid: oid.slice(0, 7) }
-          : { kind: "detached" as const, oid: oid.slice(0, 7) };
+          ? { kind: "attached" as const, branchName, oid }
+          : { kind: "detached" as const, oid };
       } else {
         const branchName = await git.currentBranch({
           fs,

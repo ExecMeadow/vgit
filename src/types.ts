@@ -63,6 +63,29 @@ type InputOutputContracts = {
     input: { tagName: string };
     output: { deletedTagName: string; oid: string };
   };
+  "tag-show": {
+    input: { tagName: string };
+    output:
+      | {
+          tag: {
+            kind: "lightweight";
+            name: string;
+            target: { type: string; oid: string };
+          };
+        }
+      | {
+          tag: {
+            kind: "annotated";
+            name: string;
+            target: { type: string; oid: string };
+          };
+          annotation: {
+            message: string;
+            timestamp: number;
+            tagger: { name: string; email: string };
+          };
+        };
+  };
   "stash-list": {
     input: { [k in string]: never };
     output: {

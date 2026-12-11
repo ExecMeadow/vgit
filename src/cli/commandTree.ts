@@ -71,7 +71,12 @@ const commandTree: CLICommandTree = {
       description: "delete a tag",
       usage: `${program} tag delete <tag-name>`,
     },
-    //show: {},
+    show: {
+      type: "command",
+      id: "tag-show",
+      description: "show tag metadata",
+      usage: `${program} tag show <tag-name>`,
+    },
   },
   stash: {
     type: "domain",

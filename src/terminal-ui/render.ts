@@ -125,7 +125,8 @@ const print = {
     console[level](message);
   },
   indentedText(message: string, level: LogLevel) {
-    console[level](" " + message);
+    const lines = message.split("\n");
+    console[level](format.indentedList(lines, 1));
   },
   numberedList(items: string[], level: LogLevel) {
     console[level](format.numberedList(items, 1));

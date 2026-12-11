@@ -89,6 +89,12 @@ const inputSchemas: InputSchemas = {
       isValid: isValidRefName,
     },
   },
+  "tag-show": {
+    tagName: {
+      isRequired: true,
+      isValid: isValidRefName,
+    },
+  },
   "stash-list": {},
   status: {},
 };
