@@ -141,6 +141,38 @@ test("Architecture(UI): branch-list presentation is semantic and identifies the 
   ]);
 });
 
+test("Architecture(UI): tag-show presentation is semantic and identifies tag metadata.", () => {
+  const output = terminalUIMap["tag-show"].present({
+    tag: {
+      kind: "annotated",
+      name: "release-1",
+      target: {
+        type: "commit",
+        oid: "7a45cf6a98ad6efbf0820af2caca7df85a8124b4'",
+      },
+    },
+    annotation: {
+      message: "Some message is needed here.",
+      tagger: { name: "Test User", email: "test@example.com" },
+      timestamp: 1796348011,
+    },
+  });
+  assert.deepEqual(output, [
+    { type: "text", value: "Tag: 'release-1', type: 'annotated'." },
+    { type: "text", value: "Target: 'commit', ID: '7a45cf6'." },
+    { type: "text", value: "Tagger: 'Test User', email: 'test@example.com'." },
+    { type: "text", value: "" },
+    { type: "heading", value: "Message:" },
+    { type: "text", style: "indented", value: "Some message is needed here." },
+    { type: "text", value: "" },
+    {
+      type: "label-value",
+      label: "Timestamp",
+      value: "'12/3/2026, 5:33:31 PM'.",
+    },
+  ]);
+});
+
 test("Architecture(UI): status presentation identifies the status of HEAD, remote, and working directory changes.", () => {
   const output = terminalUIMap["status"].present({
     headStatus: { kind: "attached", branchName: "main", oid: "12de56q" },

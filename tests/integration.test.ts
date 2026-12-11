@@ -240,7 +240,7 @@ test("Integration(branch): edge cases.", { skip }, () => {
 });
 
 /* Test tag commands. */
-test("Integration(tag): list, and create tags.", { skip }, () => {
+test("Integration(tag): list, create, and show tags.", { skip }, () => {
   const tempRepo = fs.mkdtempSync(path.join(os.tmpdir(), "vgit-test-"));
   try {
     initializeRepository(tempRepo, tempRepo);
@@ -249,8 +249,9 @@ test("Integration(tag): list, and create tags.", { skip }, () => {
     const emptyList = vgit(tempRepo, "tag", "list");
     assert.strictEqual(emptyList, "Tags:\n 0 tags found.\n");
     createEmptyCommit(tempRepo);
+
     // Create lightweight tag.
-    const resultOfCreate = vgit(
+    const resultOfCreate_lightweight = vgit(
       tempRepo,
       "tag",
       "create",
@@ -258,7 +259,7 @@ test("Integration(tag): list, and create tags.", { skip }, () => {
       "test-tag-lightweight",
     );
     assert.strictEqual(
-      resultOfCreate,
+      resultOfCreate_lightweight,
       "Created lightweight tag 'test-tag-lightweight'.\n",
     );
     const listAfterCreate = vgit(tempRepo, "tag", "list");
@@ -267,7 +268,7 @@ test("Integration(tag): list, and create tags.", { skip }, () => {
       "Tags:\n 1 tag found.\n test-tag-lightweight\n",
     );
     // Create annotated tag.
-    const resultOfCreateA = vgit(
+    const resultOfCreate_annotated = vgit(
       tempRepo,
       "tag",
       "create",
@@ -276,7 +277,7 @@ test("Integration(tag): list, and create tags.", { skip }, () => {
       "Test message.",
     );
     assert.strictEqual(
-      resultOfCreateA,
+      resultOfCreate_annotated,
       "Created annotated tag 'test-tag-annotated'.\n",
     );
     const listAfterCreateA = vgit(tempRepo, "tag", "list");
@@ -286,6 +287,18 @@ test("Integration(tag): list, and create tags.", { skip }, () => {
     );
     const message = getTagMessage(tempRepo, "refs/tags/test-tag-annotated");
     assert.strictEqual(message, "Test message.");
+
+    // Show lightweight tag.
+    const resultOfShow_lightweight = vgit(
+      tempRepo,
+      "tag",
+      "show",
+      "test-tag-lightweight",
+    );
+    assert.match(
+      resultOfShow_lightweight,
+      /^Tag: 'test-tag-lightweight', type: 'lightweight'.\nTarget: 'commit', ID: '[0-9a-f]{7}'.\n$/,
+    );
 
     // Delete lightweight tag.
     const resultOfDelete = vgit(
@@ -302,6 +315,26 @@ test("Integration(tag): list, and create tags.", { skip }, () => {
     assert.strictEqual(
       listAfterDelete,
       "Tags:\n 1 tag found.\n test-tag-annotated\n",
+    );
+
+    // Show annotated tag.
+    vgit(
+      tempRepo,
+      "tag",
+      "create",
+      "annotated",
+      "test-tag-annotated-multi-line",
+      "Test message.\nSecond line.",
+    );
+    const resultOfShow_annotated = vgit(
+      tempRepo,
+      "tag",
+      "show",
+      "test-tag-annotated-multi-line",
+    );
+    assert.match(
+      resultOfShow_annotated,
+      /^Tag: 'test-tag-annotated-multi-line', type: 'annotated'.\nTarget: 'commit', ID: '[0-9a-f]{7}'.\nTagger: 'Test User', email: 'test@example.com'.\n\nMessage:\n Test message.\n Second line.\n\nTimestamp: '.*'.\n/,
     );
   } finally {
     fs.rmSync(tempRepo, { recursive: true, force: true });
@@ -330,6 +363,11 @@ test("Integration(tag): edge cases.", { skip }, () => {
     // Delete a tag that does not exist:
     const resultOfDelete_DNE = spawnVgit(tempRepo, "tag", "delete", "tag_DNE");
     assert.match(resultOfDelete_DNE.stderr, /Tag 'tag_DNE' does not exist.\n$/);
+    assertError(resultOfDelete_DNE);
+
+    // Show a tag that does not exist:
+    const resultOfShow_DNE = spawnVgit(tempRepo, "tag", "show", "tag_DNE");
+    assert.match(resultOfShow_DNE.stderr, /Tag 'tag_DNE' does not exist.\n$/);
     assertError(resultOfDelete_DNE);
 
     // Create a tag whose name already exists:
